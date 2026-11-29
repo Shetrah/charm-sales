@@ -52,7 +52,11 @@ const APP_VERSION=(import.meta.env.VITE_APP_VERSION as string|undefined)??'2.2.0
 export default function App(){
  const [session,setSession]=useState<Session|null>(null);const [ready,setReady]=useState(!configured);const qc=useQueryClient();const identity=useRef<string|undefined>(undefined);const roleIdentity=useRef<string|undefined>(undefined);
  useEffect(()=>{if(!supabase)return;let alive=true;const {data}=supabase.auth.onAuthStateChange((_event,next)=>{if(alive){if(next?.user.id!==identity.current){qc.clear();identity.current=next?.user.id;}setSession(next);setReady(true);}});return()=>{alive=false;data.subscription.unsubscribe();};},[qc]);
- const profile=useQuery({queryKey:[session?.user.id,'profile'],enabled:!!session,retry:false,refetchOnWindowFocus:false,queryFn:async()=>{const id=await rpc<number|null>('actor');if(!id)throw new Error('unmapped');const {data,error}=await supabase!.from('users').select('id,name,email,role,active,staff_code,photo_path,phone,territory,must_change_password').eq('id',id).single();if(error)throw new Error('unmapped');return data as Profile;}});
+ const profile=useQuery({queryKey:[session?.user.id,'profile'],enabled:!!session,retry:false,refetchOnWindowFocus:false,queryFn:async()=>{const id=await rpc<number|null>('actor');if(!id)throw new Error('unmapped');// Try full select including must_change_password; fall back if the column doesn't exist yet.
+ const {data,error}=await supabase!.from('users').select('id,name,email,role,active,staff_code,photo_path,phone,territory,must_change_password').eq('id',id).single();if(!error)return {...data,must_change_password:data.must_change_password??false} as Profile;
+ // Column not found (migration not yet applied) — retry without it.
+ if(error.code==='PGRST204'||error.code==='PGRST116'||error.message?.includes('must_change_password')||error.message?.includes('column')){const {data:d2,error:e2}=await supabase!.from('users').select('id,name,email,role,active,staff_code,photo_path,phone,territory').eq('id',id).single();if(e2)throw new Error('unmapped');return {...d2,must_change_password:false} as Profile;}
+ throw new Error('unmapped');}});
  useEffect(()=>{if(!profile.data)return;const next=`${session?.user.id}:${profile.data.role}`;if(roleIdentity.current&&roleIdentity.current!==next)void qc.resetQueries({predicate:q=>q.queryKey[0]===session?.user.id&&q.queryKey[1]!=='profile'});roleIdentity.current=next;},[profile.data?.role,session?.user.id,qc]);
  if(!ready)return <Loading/>;
  if(!session)return <Login/>;
