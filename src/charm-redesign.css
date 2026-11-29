@@ -52,6 +52,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   width: 276px; padding: 0 13px 12px; color: #f8f7ff;
   background: linear-gradient(178deg, #2c0c9b 0%, #211078 48%, #160957 100%);
   border: 0; box-shadow: 14px 0 42px rgba(29, 8, 117, .12); z-index: 40;
+  position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; overflow-x: hidden;
 }
 .brand { min-height: 106px; margin: 0 -13px 12px; padding: 18px 20px; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.12); }
 .brand img { width: 90px; height: 58px; object-fit: contain; background: #fff; padding: 4px 7px; border-radius: 12px; }

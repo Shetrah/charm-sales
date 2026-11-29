@@ -6,6 +6,7 @@ import type { Profile } from './lib/data';
 import { rpc, supabase } from './lib/supabase';
 import { Loading, ErrorNotice, Dialog, Field } from './components';
 import { DynamicButton } from './DynamicButton';
+import { usePreferences } from './i18n';
 import './admin-executive.css';
 
 type UserRow = {
@@ -17,6 +18,7 @@ type UserRow = {
   staff_code: string;
   phone: string | null;
   territory: string | null;
+  employment_type: string | null;
 };
 
 const ROLES = ['admin', 'salesperson', 'finance_officer', 'logistics_manager'] as const;
@@ -40,11 +42,13 @@ function EditDialog({
   scope: string;
 }) {
   const qc = useQueryClient();
+  const { t } = usePreferences();
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone ?? '');
   const [territory, setTerritory] = useState(user.territory ?? '');
   const [role, setRole] = useState(user.role);
   const [active, setActive] = useState(user.active);
+  const [employmentType, setEmploymentType] = useState(user.employment_type ?? 'full_time');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -67,6 +71,7 @@ function EditDialog({
         p_role: role,
         p_active: active,
         p_staff_code: user.staff_code,
+        p_employment_type: role === 'salesperson' ? employmentType : null,
       });
       setSuccess('User updated successfully.');
       void qc.invalidateQueries({ queryKey: [scope, 'admin-users'] });
@@ -102,6 +107,14 @@ function EditDialog({
               {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
             </select>
           </Field>
+          {role === 'salesperson' && (
+            <Field label="employmentType">
+              <select value={employmentType} onChange={e => setEmploymentType(e.target.value)}>
+                <option value="full_time">{t('fullTime')}</option>
+                <option value="part_time">{t('partTime')}</option>
+              </select>
+            </Field>
+          )}
           <div className="field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input
               id="edit-user-active"
@@ -126,6 +139,7 @@ function EditDialog({
 
 export default function AdminUserManagement({ scope, profile: _profile }: { scope: string; profile: Profile }) {
   const [editing, setEditing] = useState<UserRow | null>(null);
+  const { t } = usePreferences();
 
   const q = useQuery({
     queryKey: [scope, 'admin-users'],
@@ -133,7 +147,7 @@ export default function AdminUserManagement({ scope, profile: _profile }: { scop
       if (!supabase) throw new Error('configuration');
       const { data, error } = await supabase
         .from('team_directory')
-        .select('id,name,email,role,active,staff_code,phone,territory')
+        .select('id,name,email,role,active,staff_code,phone,territory,employment_type')
         .order('name');
       if (error) throw new Error(error.message);
       return (data ?? []) as UserRow[];
@@ -203,6 +217,9 @@ export default function AdminUserManagement({ scope, profile: _profile }: { scop
                   <td><code style={{ fontSize: 11 }}>{user.staff_code || '—'}</code></td>
                   <td>
                     <span className={`admin-user-role-badge ${user.role}`}>{user.role}</span>
+                    {user.role === 'salesperson' && user.employment_type && (
+                      <span className={`emp-badge ${user.employment_type}`}>{user.employment_type === 'full_time' ? t('fullTime') : t('partTime')}</span>
+                    )}
                   </td>
                   <td>
                     <span className={`admin-approval-status ${user.active ? 'approved' : 'rejected'}`}>

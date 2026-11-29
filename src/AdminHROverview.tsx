@@ -53,7 +53,7 @@ function PeriodBar({
   );
 }
 export default function AdminHROverview({ scope, profile }: { scope: string; profile: Profile }) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const today = nairobiDate();
   const presets = useMemo(() => periodPresets(today), [today]);
   const defaultPeriod = presets.find(p => p.label === 'This Month') ?? presets[0];
@@ -62,6 +62,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
   const [customTo, setCustomTo] = useState(defaultPeriod.to);
   const [tab, setTab] = useState<Tab>('Directory');
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
+  const [empFilter, setEmpFilter] = useState('');
 
   const { from, to } = period;
 
@@ -89,7 +90,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
     queryFn: async () => {
       if (!supabase) throw new Error('configuration');
       const { data, error } = await supabase.from('team_directory')
-        .select('id,name,email,role,active,staff_code,phone,territory').order('name');
+        .select('id,name,email,role,active,territory,employment_type').order('name');
       if (error) throw error;
       let rows = data as Row[];
       if (activeFilter === 'active') rows = rows.filter(r => r.active === true);
@@ -144,6 +145,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
 
   // Directory role counts
   const dirRows = directoryQuery.data ?? [];
+  const filteredDirRows = empFilter ? dirRows.filter((r: Row) => r.employment_type === empFilter) : dirRows;
   const roleCounts = dirRows.reduce((acc: Record<string, number>, r: Row) => {
     const role = String(r.role ?? 'unknown');
     acc[role] = (acc[role] ?? 0) + 1;
@@ -206,10 +208,10 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
       </div>
 
       <div className="admin-dept-tabs">
-        {TABS.map(t => (
-          <button key={t} type="button"
-            className={`admin-dept-tab${tab === t ? ' active' : ''}`}
-            onClick={() => setTab(t)}>{t}</button>
+        {TABS.map(tab_ => (
+          <button key={tab_} type="button"
+            className={`admin-dept-tab${tab === tab_ ? ' active' : ''}`}
+            onClick={() => setTab(tab_)}>{tab_}</button>
         ))}
       </div>
 
@@ -223,6 +225,15 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
                 {s.charAt(0).toUpperCase() + s.slice(1)}
               </button>
             ))}
+            <button type="button"
+              className={`admin-period-btn${empFilter === '' ? ' active' : ''}`}
+              onClick={() => setEmpFilter('')}>All</button>
+            <button type="button"
+              className={`admin-period-btn${empFilter === 'full_time' ? ' active' : ''}`}
+              onClick={() => setEmpFilter('full_time')}>{t('fullTime')}</button>
+            <button type="button"
+              className={`admin-period-btn${empFilter === 'part_time' ? ' active' : ''}`}
+              onClick={() => setEmpFilter('part_time')}>{t('partTime')}</button>
           </div>
           {directoryQuery.isPending ? <Loading/> : directoryQuery.isError ? <ErrorNotice error={directoryQuery.error} retry={() => directoryQuery.refetch()}/> : (
             <>
@@ -234,15 +245,18 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
               <div className="admin-dept-table-wrap">
                 <table className="admin-dept-table">
                   <thead>
-                    <tr><th>Name</th><th>Role</th><th>Staff Code</th><th>Phone</th><th>Territory</th><th>Status</th></tr>
+                    <tr><th>Name</th><th>Role</th><th>Territory</th><th>Status</th></tr>
                   </thead>
                   <tbody>
-                    {dirRows.map((r: Row) => (
+                    {filteredDirRows.map((r: Row) => (
                       <tr key={r.id}>
                         <td><Link to="/staffs?tab=team">{r.name}</Link></td>
-                        <td>{r.role ?? '—'}</td>
-                        <td>{r.staff_code ?? '—'}</td>
-                        <td>{r.phone ?? '—'}</td>
+                        <td>
+                          {r.role ?? '—'}
+                          {r.role === 'salesperson' && r.employment_type && (
+                            <span className={`emp-badge ${r.employment_type}`}>{r.employment_type === 'full_time' ? t('fullTime') : t('partTime')}</span>
+                          )}
+                        </td>
                         <td>{r.territory ?? '—'}</td>
                         <td><span className={`badge ${r.active ? 'active' : 'inactive'}`}>{r.active ? 'Active' : 'Inactive'}</span></td>
                       </tr>

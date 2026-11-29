@@ -37,6 +37,7 @@ Deno.serve(async req=>{
    const code=missing?'staffMigrationsMissing':linked.error.code==='42501'?'forbidden':'linkFailed';
    return reply(missing?503:409,{error:code});
   }
+  try { await service.from('users').update({ must_change_password: true }).eq('id', linked.data); } catch { /* non-fatal */ }
   return reply(200,{id:linked.data});
  }catch{return reply(503,{error:'staffServiceUnavailable'});}
 });

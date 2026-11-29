@@ -144,16 +144,6 @@
   padding-bottom: 14px;
 }
 
-/* On desktop the sidebar is a fixed-height column inside the flex workspace.
-   overflow: hidden lets only .sidebar-nav-scroll scroll. */
-@media (min-width: 761px) {
-  .sidebar {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow: hidden;
-  }
-}
 /* On mobile the sidebar is position:fixed full-height — same treatment */
 @media (max-width: 760px) {
   .sidebar-layout-admin { overflow: hidden; }
@@ -815,16 +805,19 @@
 .admin-role-matrix { width:100%; border-collapse:collapse; font-size:11px; }
 .admin-role-matrix th, .admin-role-matrix td { padding:9px 12px; border:1px solid var(--cm-border); text-align:center; }
 .admin-role-matrix th:first-child, .admin-role-matrix td:first-child { text-align:left; font-weight:720; }
-.admin-role-matrix thead th { background:var(--cm-surface-2); font-size:9.5px; font-weight:800; letter-spacing:.08em; color:var(--cm-muted); }
-.admin-capability-yes { color:var(--cm-teal); font-weight:720; }
-.admin-capability-no { color:var(--cm-muted); }
-.admin-capability-partial { color:var(--cm-amber); font-weight:650; }
-.admin-user-role-badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:9.5px; font-weight:720; background:var(--cm-surface-2); color:var(--cm-text); border:1px solid var(--cm-border); }
-.admin-user-role-badge.admin { background:var(--cm-violet-soft); color:var(--cm-violet); border-color:var(--cm-violet-2); }
-.admin-user-role-badge.finance_officer { background:var(--cm-teal-soft); color:var(--cm-teal); border-color:var(--cm-teal); }
-.admin-user-role-badge.logistics_manager { background:var(--cm-blue-soft); color:var(--cm-blue); border-color:var(--cm-blue); }
-.admin-disclaimer-box { display:flex; align-items:flex-start; gap:8px; padding:10px 13px; border-radius:10px; border:1px solid var(--cm-amber); background:var(--cm-amber-soft); color:var(--cm-text); font-size:11px; margin-top:10px; }
-.admin-disclaimer-box svg { flex:0 0 auto; color:var(--cm-amber); margin-top:1px; }
-.admin-filter-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
-.admin-filter-row input[type=search],.admin-filter-row input[type=text] { min-height:34px; padding:0 10px; border:1px solid var(--cm-border); border-radius:9px; background:var(--cm-surface); color:var(--cm-text); font:inherit; font-size:11.5px; min-width:160px; }
 .admin-filter-row select { min-height:34px; padding:0 9px; border:1px solid var(--cm-border); border-radius:9px; background:var(--cm-surface); color:var(--cm-text); font:inherit; font-size:11.5px; cursor:pointer; }
+
+/* ─── M7: Trend charts ─────────────────────────────────────────── */
+.admin-trend-svg { width: 100%; height: 56px; display: block; overflow: visible; }
+.admin-chart-empty { color: var(--cm-muted); font-size: 10px; padding: 6px 0; }
+.admin-trends-section { margin: 14px 0 2px; }
+.admin-trends-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+.admin-trend-item { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 1px solid var(--cm-border); border-radius: 9px; background: var(--cm-surface-2); }
+.admin-trend-item > span { color: var(--cm-muted); font-size: 8.5px; font-weight: 650; letter-spacing: .03em; }
+.admin-trend-item > strong { color: var(--cm-text); font-size: 11.5px; font-weight: 760; letter-spacing: -.02em; }
+@media (max-width: 1120px) { .admin-trends-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .admin-trends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* ─── M7: Employment type badges ───────────────────────────────── */
+.emp-badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 9px; font-weight: 720; border: 1px solid; margin-left: 5px; }
+.emp-badge.full_time { background: var(--cm-teal-soft); color: var(--cm-teal); border-color: var(--cm-teal); }
+.emp-badge.part_time { background: var(--cm-amber-soft); color: var(--cm-amber); border-color: var(--cm-amber); }

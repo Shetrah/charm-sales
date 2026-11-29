@@ -2,7 +2,7 @@ import { nairobiDate } from './dates';
 export { nairobiDate } from './dates';
 import { supabase } from './supabase';
 export type Row=Record<string,any>;
-export type Profile={id:number;name:string;role:'admin'|'salesperson'|'finance_officer'|'logistics_manager';email:string;active:boolean;staff_code?:string;photo_path?:string|null;phone?:string|null;territory?:string|null};
+export type Profile={id:number;name:string;role:'admin'|'salesperson'|'finance_officer'|'logistics_manager';email:string;active:boolean;staff_code?:string;photo_path?:string|null;phone?:string|null;territory?:string|null;must_change_password?:boolean};
 export const tables:Record<string,string>={clients:'clients',products:'products',orders:'orders',payments:'payments',balances:'order_balances',visits:'visits',plans:'plans',expenses:'expenses',reports:'reports',routes:'workdays',staff:'team_directory',audit:'audit_logs'};
 export const staffRoles=['salesperson','admin','finance_officer','logistics_manager'] as const;
 export const columns:Record<string,string[]>={
