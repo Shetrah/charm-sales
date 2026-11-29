@@ -12,6 +12,7 @@ import { nairobiDate } from './lib/data';
 import { formatBusinessTime, formatBusinessDateTime } from './lib/dates';
 import { formatMoney } from './lib/presentation';
 import { workload } from './lib/insights';
+import { salesTrend } from './lib/insights';
 import { ErrorNotice, Loading } from './components';
 import { DynamicButton } from './DynamicButton';
 import {
@@ -167,6 +168,23 @@ function DeptHeading({ icon: Icon, dept, number, title, to }: {
 
 // ─── Main component ────────────────────────────────────────────────────────
 
+function TrendLine({ values, label }: { values: number[]; label: string }) {
+  if (!values.length || values.every(v => v === 0)) return <div className="admin-chart-empty">{label}</div>;
+  const max = Math.max(1, ...values);
+  const n = values.length;
+  const pts = values.map((v, i) => [8 + i * (184 / Math.max(1, n - 1)), 50 - (v / max) * 44]);
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const area = `${d} L${pts[n-1][0].toFixed(1)},56 L8,56 Z`;
+  return (
+    <svg viewBox="0 0 200 60" className="admin-trend-svg" role="img" aria-label={label}>
+      <defs><linearGradient id="tl-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--cm-violet)" stopOpacity=".18"/><stop offset="100%" stopColor="var(--cm-violet)" stopOpacity="0"/></linearGradient></defs>
+      <path d={area} fill="url(#tl-fill)"/>
+      <path d={d} fill="none" stroke="var(--cm-violet)" strokeWidth="2" strokeLinejoin="round"/>
+      {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.5" fill="var(--cm-violet)" opacity=".85"/>)}
+    </svg>
+  );
+}
+
 export default function AdminDashboard({ scope, profile }: { scope: string; profile: Profile }) {
   const { language } = usePreferences();
   const today = nairobiDate();
@@ -221,6 +239,13 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
     queryKey: [scope, 'admin-exec-snapshot', 'operations'],
     queryFn: workload,
     refetchInterval: 60000,
+  });
+
+  const trendsQ = useQuery({
+    queryKey: [scope, 'admin-exec-snapshot', 'trends'],
+    queryFn: () => salesTrend(today.slice(0, 7)),
+    refetchInterval: 300000,
+    refetchIntervalInBackground: false,
   });
 
   // ── Derived display helpers ───────────────────────────────────────────────
@@ -534,6 +559,24 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
         </article>
 
       </section>
+
+      {!trendsQ.isError && trendsQ.data && trendsQ.data.length > 0 && (
+        <section className="admin-trends-section">
+          <div className="admin-section-divider">
+            <h2>Sales trend</h2>
+            <p>6-month confirmed sales · {from} to {to}</p>
+          </div>
+          <div className="admin-trends-grid">
+            {trendsQ.data.map((row: Row) => (
+              <div key={row.month} className="admin-trend-item">
+                <span>{row.month}</span>
+                <strong>{formatMoney(row.monthly_sales, language)}</strong>
+              </div>
+            ))}
+          </div>
+          <TrendLine values={trendsQ.data.map((r: Row) => Number(r.monthly_sales || 0))} label="6-month sales trend" />
+        </section>
+      )}
 
       {/* Lower grid (preserved from M1) */}
       <section className="admin-lower-grid">
