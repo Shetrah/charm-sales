@@ -270,6 +270,8 @@ export async function fetchApprovalItems(
         .from('leave_requests')
         .select('id,salesperson_id,start_date,end_date,days,reason,status,leave_type_id')
         .eq('status', statusFilter || 'pending')
+        .gte('start_date', from)
+        .lte('start_date', to)
         .order('id', { ascending: false })
         .limit(100);
       return (data ?? []).map((r: Record<string, unknown>) => ({
@@ -302,6 +304,8 @@ export async function fetchApprovalItems(
           .from('commission_entries')
           .select('id,salesperson_id,amount,status,reason,created_at')
           .in('status', statuses)
+          .gte('created_at', from)
+          .lte('created_at', to)
           .order('id', { ascending: false })
           .limit(100);
         return (data ?? []).map((r: Record<string, unknown>) => ({

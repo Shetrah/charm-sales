@@ -70,6 +70,7 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
  const [params] = useSearchParams();
  const requested = params.get('tab');
  const [tab,setTab] = useState<Tab>(requested && (TABS as readonly string[]).includes(requested) && available.includes(requested as Tab) ? requested as Tab : admin ? 'team' : 'attendance');
+ useEffect(()=>{if(requested && (TABS as readonly string[]).includes(requested) && available.includes(requested as Tab))setTab(requested as Tab);},[requested,admin]);
  const today = nairobiDate();
  const [range,setRange] = useState({from:firstOfMonth(today),to:today});
  const [performancePeriod,setPerformancePeriod] = useState<PerformancePeriod>('month');

@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { BadgePercent, Boxes, ClipboardList, FilePlus2, PackageCheck, RotateCcw, ShoppingBag, Truck } from 'lucide-react';
 import type { Profile,Row } from './lib/data';
 import { nairobiDate } from './lib/dates';
@@ -10,7 +11,7 @@ import { DynamicButton } from './DynamicButton';
 type Tab='catalog'|'pricing'|'availability'|'samples'|'returns';
 const segments=['retail','distributor','key_account','institutional'];
 export default function SalesOperations({scope,profile}:{scope:string;profile:Profile}){
- const {t,language}=usePreferences();const admin=profile.role==='admin';const qc=useQueryClient();const [tab,setTab]=useState<Tab>('catalog');const [dialog,setDialog]=useState('');const [error,setError]=useState<unknown>();const [busy,setBusy]=useState(false);
+ const {t,language}=usePreferences();const admin=profile.role==='admin';const qc=useQueryClient();const [params]=useSearchParams();const requestedTab=params.get('tab');const initialTab=(['catalog','pricing','availability','samples','returns'] as const).includes(requestedTab as Tab)?requestedTab as Tab:'catalog';const [tab,setTab]=useState<Tab>(initialTab);useEffect(()=>setTab(initialTab),[initialTab]);const [dialog,setDialog]=useState('');const [error,setError]=useState<unknown>();const [busy,setBusy]=useState(false);
  const products=useQuery({queryKey:[scope,'products'],queryFn:async()=>{const {data,error}=await supabase!.from('products').select('*').eq('active',true).order('sort_order').order('sku');if(error)throw error;return data as Row[];}});
  const atp=useQuery({queryKey:[scope,'sales-atp'],queryFn:async()=>{const {data,error}=await supabase!.rpc('sales_atp');if(error)throw error;return data as Row[];},refetchInterval:10000});
  const prices=useQuery({queryKey:[scope,'sales-prices'],queryFn:async()=>{const {data,error}=await supabase!.from('sales_price_rules').select('*,products(sku,category,capacity,packaging_type)').order('customer_segment').order('min_quantity');if(error)throw error;return data as Row[];}});
