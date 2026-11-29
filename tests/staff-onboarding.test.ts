@@ -17,12 +17,12 @@ function setup({admin=true,existing=false,linkError=false,alreadyLinked=false}={
  const send=(body:unknown,origin='https://charm-sales.vercel.app',token='test-token')=>handler(new Request('https://test.invalid/functions/v1/add-staff',{method:'POST',headers:{origin,authorization:token?`Bearer ${token}`:'','content-type':'application/json'},body:JSON.stringify(body)}));
  return {send,createUser,deleteUser,rpc};
 }
-const staff={name:'New employee',email:'new@test.invalid',role:'finance_officer',password:'temporary-test-password'};
+const staff={name:'New employee',email:'new@test.invalid',role:'finance_officer',password:'temporary-test-password',staffCode:'TEST-001'};
 describe('Admin temporary-password onboarding Edge handler',()=>{
  it('creates an immediately usable Auth account and links it without sending invitations',async()=>{
   const s=setup();const response=await s.send(staff);expect(response.status).toBe(200);expect(await response.json()).toEqual({id:42});
   expect(s.createUser).toHaveBeenCalledWith({email:staff.email,password:staff.password,email_confirm:true});
-  expect(s.rpc).toHaveBeenCalledWith('link_staff',{p_actor:'admin-auth-id',p_auth:'new-auth-id',p_name:staff.name,p_email:staff.email,p_role:staff.role});
+  expect(s.rpc).toHaveBeenCalledWith('link_staff',{p_actor:'admin-auth-id',p_auth:'new-auth-id',p_name:staff.name,p_email:staff.email,p_role:staff.role,p_staff_code:staff.staffCode});
   expect(s.rpc.mock.calls.some(call=>JSON.stringify(call).includes(staff.password))).toBe(false);
  });
  it('rejects non-admins, foreign origins, missing tokens and invalid roles/passwords before creation',async()=>{
