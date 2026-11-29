@@ -3,7 +3,7 @@ import { supabase, rpc } from './supabase';
 export type ApprovalWorkflowType =
   | 'plan' | 'expense' | 'report' | 'payment'
   | 'finance_request' | 'leave_request' | 'commission'
-  | 'order_view_only';
+  | 'order';
 
 export interface ApprovalItem {
   id: number;
@@ -332,7 +332,7 @@ export async function fetchApprovalItems(
       }
     })(),
 
-    // ── Orders — view-only (Sales) ───────────────────────────────────────
+    // ── Orders (Sales) ───────────────────────────────────────────────────
     (async (): Promise<ApprovalItem[]> => {
       if (!wantSales) return [];
       const { data } = await sb
@@ -345,7 +345,7 @@ export async function fetchApprovalItems(
         .limit(50);
       return (data ?? []).map((r: Record<string, unknown>) => ({
         id: Number(r.id),
-        workflowType: 'order_view_only' as const,
+        workflowType: 'order' as const,
         department: 'Sales' as const,
         reference: `ORD-${r.id}`,
         requestType: 'Sales Order',
@@ -356,8 +356,8 @@ export async function fetchApprovalItems(
         displayStatus: displayStatus(String(r.status ?? '')),
         amountOrQty: r.total ? String(r.total) : undefined,
         sourceTable: 'orders',
-        canApprove: false,
-        canReject: false,
+        canApprove: true,
+        canReject: true,
         canReturn: false,
         requiresAmount: false,
       }));
@@ -387,15 +387,16 @@ export async function fetchApprovalCounts(): Promise<ApprovalCounts> {
   const sb = ensureSupabase();
 
   const results = await Promise.allSettled([
-    // Sales: plans + expenses + reports + payments
+    // Sales: plans + expenses + reports + payments + orders
     (async () => {
-      const [plans, expenses, reports, payments] = await Promise.all([
+      const [plans, expenses, reports, payments, orders] = await Promise.all([
         sb.from('plans').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
         sb.from('expenses').select('id', { count: 'exact', head: true }).in('status', ['pending', 'pending_approval', 'finance_review']),
         sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
         sb.from('payments').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        sb.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
-      return (plans.count ?? 0) + (expenses.count ?? 0) + (reports.count ?? 0) + (payments.count ?? 0);
+      return (plans.count ?? 0) + (expenses.count ?? 0) + (reports.count ?? 0) + (payments.count ?? 0) + (orders.count ?? 0);
     })(),
 
     // Finance: finance_requests (pending)
@@ -497,8 +498,9 @@ export async function executeApproval(
       });
       break;
 
-    case 'order_view_only':
-      throw new Error('Order approval is managed by the logistics team. Orders cannot be approved from the approval centre.');
+    case 'order':
+      await rpc('approve_order', { p_id: item.id, p_confirm: action === 'approve', p_reason: reason || null, p_contract_reviewed: action === 'approve' });
+      break;
 
     default: {
       const _exhaustive: never = item.workflowType;

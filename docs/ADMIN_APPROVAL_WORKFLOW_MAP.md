@@ -68,11 +68,11 @@ This document maps every approval/decision workflow available to the administrat
 - **Status flow:** pending → approved | paid | reversed | adjusted
 - **Constraints:** Table existence uncertain — always fetch with try/catch.
 
-## 8. Orders (VIEW-ONLY)
+## 8. Orders
 - **Source table:** `orders`
-- **RPC for approval:** `charm.approve_order` — requires `logistics_manager` role
-- **Admin access:** VIEW ONLY. An admin calling approve_order will receive 'forbidden'.
-- **Notes:** Order approval is handled by the logistics team. The approval centre displays orders as view-only with the note: "Order approval is managed by the logistics team."
+- **RPC for approval:** `charm.approve_order` — requires `logistics_manager` or `admin` role (as of migration 202501010091_admin_order_approval.sql)
+- **Admin access:** Full approve/reject capability. Both `admin` and `logistics_manager` are authorized.
+- **Notes:** As of Milestone 5, the approve_order function accepts both logistics_manager and admin roles. The logistics_manager capability is unchanged.
 
 ## Workflows with no approval RPC (view-only)
 - **Sales sample requests:** Status updates done via direct table update (admin RLS policy allows), but no authoritative approval RPC exists. Show as view-only.

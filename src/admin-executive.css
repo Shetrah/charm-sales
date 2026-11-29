@@ -799,3 +799,32 @@
 .admin-filter-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
 .admin-filter-row input[type=search],.admin-filter-row input[type=text] { min-height:34px; padding:0 10px; border:1px solid var(--cm-border); border-radius:9px; background:var(--cm-surface); color:var(--cm-text); font:inherit; font-size:11.5px; min-width:160px; }
 .admin-filter-row select { min-height:34px; padding:0 9px; border:1px solid var(--cm-border); border-radius:9px; background:var(--cm-surface); color:var(--cm-text); font:inherit; font-size:11.5px; cursor:pointer; }
+
+/* ─── M5: Reports, Audit, User Management ───────────────────────────────── */
+.admin-report-section { margin-bottom: 20px; }
+.admin-report-section h3 { margin: 0 0 10px; font-size: 13px; font-weight: 760; color: var(--cm-text); }
+.admin-sub-tabs { display:flex; gap:4px; overflow-x:auto; padding:0 0 10px; scrollbar-width:none; margin-bottom:12px; }
+.admin-sub-tabs::-webkit-scrollbar { display:none; }
+.admin-sub-tab { flex:0 0 auto; min-height:30px; padding:0 12px; border:1px solid var(--cm-border); border-radius:16px; background:var(--cm-surface); color:var(--cm-muted); font-size:10.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.admin-sub-tab.active { background:var(--cm-teal-soft); border-color:var(--cm-teal); color:var(--cm-teal); font-weight:720; }
+.admin-export-row { display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+.admin-export-btn { display:inline-flex; align-items:center; gap:5px; min-height:30px; padding:0 11px; border:1px solid var(--cm-border); border-radius:9px; background:var(--cm-surface); color:var(--cm-text); font-size:10.5px; font-weight:650; cursor:pointer; }
+.admin-export-btn:hover { background:var(--cm-hover); }
+.admin-totals-row td { background:color-mix(in srgb,var(--cm-violet-soft) 50%,var(--cm-surface-2)); font-weight:720; }
+.admin-audit-details { font-family:monospace; font-size:10px; white-space:pre-wrap; word-break:break-all; padding:10px; background:var(--cm-surface-2); border-radius:8px; border:1px solid var(--cm-border); max-height:300px; overflow-y:auto; }
+.admin-role-matrix { width:100%; border-collapse:collapse; font-size:11px; }
+.admin-role-matrix th, .admin-role-matrix td { padding:9px 12px; border:1px solid var(--cm-border); text-align:center; }
+.admin-role-matrix th:first-child, .admin-role-matrix td:first-child { text-align:left; font-weight:720; }
+.admin-role-matrix thead th { background:var(--cm-surface-2); font-size:9.5px; font-weight:800; letter-spacing:.08em; color:var(--cm-muted); }
+.admin-capability-yes { color:var(--cm-teal); font-weight:720; }
+.admin-capability-no { color:var(--cm-muted); }
+.admin-capability-partial { color:var(--cm-amber); font-weight:650; }
+.admin-user-role-badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:9.5px; font-weight:720; background:var(--cm-surface-2); color:var(--cm-text); border:1px solid var(--cm-border); }
+.admin-user-role-badge.admin { background:var(--cm-violet-soft); color:var(--cm-violet); border-color:var(--cm-violet-2); }
+.admin-user-role-badge.finance_officer { background:var(--cm-teal-soft); color:var(--cm-teal); border-color:var(--cm-teal); }
+.admin-user-role-badge.logistics_manager { background:var(--cm-blue-soft); color:var(--cm-blue); border-color:var(--cm-blue); }
+.admin-disclaimer-box { display:flex; align-items:flex-start; gap:8px; padding:10px 13px; border-radius:10px; border:1px solid var(--cm-amber); background:var(--cm-amber-soft); color:var(--cm-text); font-size:11px; margin-top:10px; }
+.admin-disclaimer-box svg { flex:0 0 auto; color:var(--cm-amber); margin-top:1px; }
+.admin-filter-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+.admin-filter-row input[type=search],.admin-filter-row input[type=text] { min-height:34px; padding:0 10px; border:1px solid var(--cm-border); border-radius:9px; background:var(--cm-surface); color:var(--cm-text); font:inherit; font-size:11.5px; min-width:160px; }
+.admin-filter-row select { min-height:34px; padding:0 9px; border:1px solid var(--cm-border); border-radius:9px; background:var(--cm-surface); color:var(--cm-text); font:inherit; font-size:11.5px; cursor:pointer; }

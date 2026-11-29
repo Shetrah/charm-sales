@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CheckCircle2, Info, ShieldCheck, XCircle } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ShieldCheck, XCircle } from 'lucide-react';
 import type { Profile } from './lib/data';
 import { nairobiDate } from './lib/data';
 import { formatMoney } from './lib/presentation';
@@ -86,7 +86,6 @@ function DetailDialog({
   const [error, setError] = useState<unknown>(null);
   const [success, setSuccess] = useState('');
 
-  const isViewOnly = item.workflowType === 'order_view_only';
   const needsReason = action === 'reject' || action === 'return';
   const needsAmount = action === 'approve' && item.requiresAmount;
 
@@ -132,12 +131,6 @@ function DetailDialog({
 
   return (
     <Dialog title={item.reference} onClose={onClose}>
-      {isViewOnly && (
-        <div className="admin-viewonly-banner">
-          <Info size={16} />
-          Order approval is managed by the logistics team. Orders can be viewed but not approved from this centre.
-        </div>
-      )}
       {success ? (
         <div className="notice" role="status">
           <CheckCircle2 size={15} /> {success}
@@ -157,7 +150,7 @@ function DetailDialog({
         ))}
       </dl>
 
-      {!isViewOnly && !success && (
+      {!success && (
         <div className="admin-approval-actions">
           {!action ? (
             <>
@@ -423,7 +416,7 @@ export default function AdminApprovalCentre({
                           onClick={() => setSelectedItem(item)}
                           style={{ fontSize: 11, padding: '4px 10px' }}
                         >
-                          {item.workflowType === 'order_view_only' ? 'View' : 'Review'}
+                          Review
                           <ArrowUpRight size={12} />
                         </DynamicButton>
                       </td>
