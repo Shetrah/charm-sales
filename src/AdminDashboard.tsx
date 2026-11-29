@@ -544,6 +544,9 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
               <h2>Items requiring attention</h2>
               <p>Open the originating department record to review the request.</p>
             </div>
+            <Link to="/admin/approvals" className="admin-approvals-shortcut">
+              <ShieldCheck size={16}/> Open Approval Centre <ArrowUpRight size={14}/>
+            </Link>
             <BellRing size={20} />
           </div>
           {operationsQ.isPending ? <Loading /> : operationsQ.isError ? (

@@ -1,0 +1,14 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "DATE-FILTER-1",
+      "file": "src/lib/adminApprovals.ts",
+      "summary": "leave_requests and commission_entries fetches ignore the from/to period bounds",
+      "detail": "The leave_requests query (~line 274) and commission_entries query (~line 300) do not apply .gte/.lte date filters using the from/to parameters passed to fetchApprovalItems. Every other workflow type (plans, expenses, reports, payments, orders) applies the period bounds. The finance_requests path passes p_from/p_to to the RPC. As a result, the period selector on the Approval Centre is silently ignored for these two HR workflow types, returning records from any date when the user has selected a specific period. The task requires a working custom date range filter across all workflows.",
+      "consequence": "HR leave requests and commission entries from any submission date appear in the queue regardless of the period selected, inflating HR counts and making the period filter unreliable.",
+      "correction": "Add .gte('start_date', from).lte('start_date', to) to the leave_requests query, and .gte('created_at', from).lte('created_at', to) to the commission_entries query."
+    }
+  ],
+  "reviewDoc": "d:\\WEBSITES\\charm-sales\\.agents\\tasks\\m4-approval-centre\\review.md"
+}
