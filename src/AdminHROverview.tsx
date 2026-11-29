@@ -90,7 +90,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
     queryFn: async () => {
       if (!supabase) throw new Error('configuration');
       const { data, error } = await supabase.from('team_directory')
-        .select('id,name,email,role,active,territory,employment_type').order('name');
+        .select('id,name,email,role,active,staff_code,phone,territory,employment_type').order('name');
       if (error) throw error;
       let rows = data as Row[];
       if (activeFilter === 'active') rows = rows.filter(r => r.active === true);
@@ -145,7 +145,9 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
 
   // Directory role counts
   const dirRows = directoryQuery.data ?? [];
-  const filteredDirRows = empFilter ? dirRows.filter((r: Row) => r.employment_type === empFilter) : dirRows;
+  const filteredDirRows = empFilter
+    ? dirRows.filter((r: Row) => r.role !== 'salesperson' || r.employment_type === empFilter)
+    : dirRows;
   const roleCounts = dirRows.reduce((acc: Record<string, number>, r: Row) => {
     const role = String(r.role ?? 'unknown');
     acc[role] = (acc[role] ?? 0) + 1;
@@ -245,7 +247,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
               <div className="admin-dept-table-wrap">
                 <table className="admin-dept-table">
                   <thead>
-                    <tr><th>Name</th><th>Role</th><th>Territory</th><th>Status</th></tr>
+                    <tr><th>Name</th><th>Role</th><th>Staff Code</th><th>Phone</th><th>Territory</th><th>Status</th></tr>
                   </thead>
                   <tbody>
                     {filteredDirRows.map((r: Row) => (
@@ -257,6 +259,8 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
                             <span className={`emp-badge ${r.employment_type}`}>{r.employment_type === 'full_time' ? t('fullTime') : t('partTime')}</span>
                           )}
                         </td>
+                        <td>{r.staff_code ?? '—'}</td>
+                        <td>{r.phone ?? '—'}</td>
                         <td>{r.territory ?? '—'}</td>
                         <td><span className={`badge ${r.active ? 'active' : 'inactive'}`}>{r.active ? 'Active' : 'Inactive'}</span></td>
                       </tr>

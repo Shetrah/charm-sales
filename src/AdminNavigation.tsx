@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  Boxes, ChevronDown, Factory, Gauge, Package, PackageCheck,
+  BarChart3, Boxes, ChevronDown, Factory, Gauge, History, KeyRound, Package, PackageCheck,
   Settings, ShieldCheck, Users, UsersRound, Wallet, Warehouse, Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -76,6 +76,22 @@ export default function AdminNavigation() {
           </details>
         );
       })}
+      <div className="admin-navigation-caption admin-navigation-framework-caption" style={{marginTop:'10px'}}>MANAGEMENT</div>
+      <NavLink to="/admin/approvals" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
+        <ShieldCheck size={16}/><span>Approval Centre</span>
+      </NavLink>
+      <NavLink to="/admin/reports" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
+        <BarChart3 size={16}/><span>Executive Reports</span>
+      </NavLink>
+      <NavLink to="/admin/audit" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
+        <History size={16}/><span>Audit Activity</span>
+      </NavLink>
+      <NavLink to="/admin/users" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
+        <Users size={16}/><span>User Management</span>
+      </NavLink>
+      <NavLink to="/admin/roles" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
+        <KeyRound size={16}/><span>Role Management</span>
+      </NavLink>
       <div className="admin-navigation-footnote">
         <ShieldCheck size={14} />
         <span>Central oversight · Department-owned records</span>

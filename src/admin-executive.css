@@ -821,3 +821,26 @@
 .emp-badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 9px; font-weight: 720; border: 1px solid; margin-left: 5px; }
 .emp-badge.full_time { background: var(--cm-teal-soft); color: var(--cm-teal); border-color: var(--cm-teal); }
 .emp-badge.part_time { background: var(--cm-amber-soft); color: var(--cm-amber); border-color: var(--cm-amber); }
+/* ─── Management navigation links ───────────────────────────────── */
+.admin-mgmt-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  margin: 2px 0;
+  padding: 7px 11px;
+  border-radius: 10px;
+  color: rgba(227,224,250,.78) !important;
+  font-size: 12px;
+  font-weight: 580;
+  text-decoration: none;
+  transition: background .13s, color .13s;
+}
+.admin-mgmt-link:hover { background: rgba(255,255,255,.08); color: #fff !important; }
+.admin-mgmt-link.active { background: rgba(255,255,255,.14); color: #fff !important; font-weight: 700; box-shadow: inset 3px 0 0 var(--cm-teal, #7ff0e8); }
+.admin-mgmt-link svg { flex: 0 0 auto; color: rgba(173,226,224,.82); }
+.admin-mgmt-link.active svg { color: #7ff0e8; }
+/* ─── Dashboard management shortcuts ────────────────────────────── */
+.admin-mgmt-shortcuts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.admin-mgmt-shortcut-item { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; border-radius:20px; border:1px solid var(--cm-border); background:var(--cm-surface); color:var(--cm-muted); font-size:10.5px; font-weight:650; text-decoration:none; transition: background .12s, color .12s; }
+.admin-mgmt-shortcut-item:hover { background:var(--cm-hover); color:var(--cm-text); border-color:var(--cm-border-strong); }

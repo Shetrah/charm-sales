@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
-  Activity, ArrowUpRight, BellRing, CalendarDays, CheckCircle2, ClipboardCheck,
-  Clock3, Factory, FileText, FlaskConical, Package, RefreshCw, ShieldCheck,
+  Activity, ArrowUpRight, BarChart3, BellRing, CalendarDays, CheckCircle2, ClipboardCheck,
+  Clock3, Factory, FileText, FlaskConical, History, Package, RefreshCw, ShieldCheck,
   ShoppingBag, Users, Wallet,
 } from 'lucide-react';
 import { usePreferences } from './i18n';
@@ -665,6 +665,13 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
           Review settings requirement <ArrowUpRight size={15} />
         </Link>
       </section>
+
+      <div className="admin-mgmt-shortcuts">
+        <Link to="/admin/approvals" className="admin-mgmt-shortcut-item"><ShieldCheck size={14}/>Approval Centre</Link>
+        <Link to="/admin/reports" className="admin-mgmt-shortcut-item"><BarChart3 size={14}/>Reports</Link>
+        <Link to="/admin/audit" className="admin-mgmt-shortcut-item"><History size={14}/>Audit</Link>
+        <Link to="/admin/users" className="admin-mgmt-shortcut-item"><Users size={14}/>Users</Link>
+      </div>
 
       <div className="admin-exec-footnote">
         <Clock3 size={14} /> Business date: {today} · All dates and reporting periods follow the existing Africa/Nairobi business-time conventions.

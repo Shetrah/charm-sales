@@ -193,11 +193,12 @@ function FinanceCollections({ scope, from, to }: { scope: string; from: string; 
 }
 
 function FinanceCustomerBalances({ scope, from, to }: { scope: string; from: string; to: string }) {
+  const [custBalPage, setCustBalPage] = useState(1);
   const q = useQuery({
-    queryKey: [scope, 'admin-reports', 'Finance', 'Customer Balances', from, to],
+    queryKey: [scope, 'admin-reports', 'Finance', 'Customer Balances', from, to, custBalPage],
     queryFn: async () => {
       if (!supabase) throw new Error('configuration');
-      const { data, error } = await supabase.rpc('finance_client_account_statements', { p_from: from, p_to: to, p_page: 1 });
+      const { data, error } = await supabase.rpc('finance_client_account_statements', { p_from: from, p_to: to, p_page: custBalPage });
       if (error) throw new Error(error.message);
       return (data ?? []) as Array<Record<string, unknown>>;
     },
@@ -252,6 +253,11 @@ function FinanceCustomerBalances({ scope, from, to }: { scope: string; from: str
             </tfoot>
           )}
         </table>
+      </div>
+      <div className="admin-pagination-bar">
+        <button disabled={custBalPage <= 1} onClick={() => setCustBalPage(p => p - 1)}>Prev</button>
+        <span>Page {custBalPage}</span>
+        <button onClick={() => setCustBalPage(p => p + 1)}>Next</button>
       </div>
     </div>
   );
