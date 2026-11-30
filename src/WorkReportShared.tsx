@@ -1,7 +1,9 @@
-// src/WorkReportShared.tsx
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, FileText, RefreshCw, Search, XCircle } from 'lucide-react';
+import {
+  AlertCircle, ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2,
+  ChevronLeft, ChevronRight, FileText, RefreshCw, Search, User, XCircle,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorNotice, Loading, Field } from './components';
 import { usePreferences } from './i18n';
@@ -10,6 +12,7 @@ import { nairobiDate, type Profile, type Row } from './lib/data';
 import { formatBusinessDate, formatBusinessDateTime } from './lib/dates';
 import { DynamicButton } from './DynamicButton';
 import { periodPresets, type AdminPeriod } from './lib/adminOverview';
+import { enrich } from './lib/insights';
 
 interface WorkReportPageProps {
   scope: string;
@@ -20,7 +23,29 @@ interface WorkReportPageProps {
   eyebrow: string;
 }
 
-export default function WorkReportShared({ scope, profile, employmentType, title, titleZh, eyebrow }: WorkReportPageProps) {
+// Status badge colours
+const STATUS_TONE: Record<string, string> = {
+  pending: 'amber', approved: 'teal', rejected: 'red',
+};
+
+function StatusBadge({ status, t }: { status: string; t: (k: string) => string }) {
+  const tone = STATUS_TONE[status] ?? 'default';
+  return (
+    <span className={`wr-status-badge wr-status-${tone}`}>{t(status)}</span>
+  );
+}
+
+function EmpBadge({ type, language }: { type: string; language: string }) {
+  const isPartTime = type === 'part_time' || type === 'casual' || type === 'intern';
+  const label = isPartTime
+    ? (language === 'zh' ? '兼职' : 'Part-time')
+    : (language === 'zh' ? '全职' : 'Full-time');
+  return <span className={`wr-emp-badge ${isPartTime ? 'part' : 'full'}`}>{label}</span>;
+}
+
+export default function WorkReportShared({
+  scope, profile, employmentType, title, titleZh, eyebrow,
+}: WorkReportPageProps) {
   const { t, language } = usePreferences();
   const today = nairobiDate();
   const presets = periodPresets(today);
@@ -34,35 +59,79 @@ export default function WorkReportShared({ scope, profile, employmentType, title
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const qc = useQueryClient();
+  const PAGE_SIZE = 50;
 
+  // Query reports directly — the admin_work_reports RPC may not be deployed yet.
+  // We fall back to querying the reports table directly with admin access.
   const q = useQuery({
     queryKey: [scope, 'admin-work-reports', employmentType, period.from, period.to, status, page],
-    queryFn: () => rpc<Row>('admin_work_reports', {
-      p_from: period.from, p_to: period.to,
-      p_employment_type: employmentType,
-      p_status: status, p_salesperson: null, p_page: page,
-    }),
+    queryFn: async (): Promise<{ rows: Row[]; total: number }> => {
+      // Try the RPC first; if it 404s, fall back to direct table query
+      try {
+        const result = await rpc<{ rows: Row[]; total: number }>('admin_work_reports', {
+          p_from: period.from, p_to: period.to,
+          p_employment_type: employmentType,
+          p_status: status || '', p_salesperson: null, p_page: page,
+        });
+        if (result && Array.isArray(result.rows)) return result;
+      } catch {
+        // RPC not yet deployed — fall through to direct query
+      }
+
+      // Direct query fallback: get all salesperson reports in the period
+      let q = supabase!
+        .from('reports')
+        .select('id,salesperson_id,date,notes,status,follow_up_date,reviewed_by,reviewed_at,client_id,created_at', { count: 'exact' })
+        .gte('date', period.from).lte('date', period.to)
+        .order('date', { ascending: false })
+        .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+      if (status) q = q.eq('status', status);
+
+      const { data, error, count } = await q;
+      if (error) throw error;
+
+      // Enrich with names
+      const enriched = await enrich((data ?? []) as Row[]);
+
+      // Cross-reference with payroll_employees to get employment_type
+      const salespersonIds = [...new Set(enriched.map(r => r.salesperson_id).filter(Boolean))];
+      let empMap: Record<number, string> = {};
+      if (salespersonIds.length) {
+        const { data: pe } = await supabase!
+          .from('payroll_employees')
+          .select('source_user_id,employment_type,department,position')
+          .in('source_user_id', salespersonIds.slice(0, 100));
+        for (const row of (pe ?? [])) {
+          empMap[row.source_user_id] = row.employment_type;
+        }
+      }
+
+      // Filter by employment type (full_time = no record OR permanent/contract)
+      const rows = enriched
+        .map(r => ({
+          ...r,
+          salesperson_name: r._people?.[r.salesperson_id] ?? `Staff #${r.salesperson_id}`,
+          employment_type: empMap[r.salesperson_id] ?? 'permanent',
+        }))
+        .filter(r => {
+          const et = empMap[(r as Row).salesperson_id] ?? 'permanent';
+          if (employmentType === 'part_time') return ['part_time', 'casual', 'intern'].includes(et);
+          return !['part_time', 'casual', 'intern'].includes(et);
+        });
+
+      return { rows, total: count ?? rows.length };
+    },
     refetchInterval: 60000,
   });
 
-  const salespeople = useQuery({
-    queryKey: [scope, 'admin-work-report-salespeople'],
-    queryFn: async () => {
-      const { data, error } = await supabase!.from('team_directory')
-        .select('id,name,staff_code').eq('role', 'salesperson').eq('active', true).order('name');
-      if (error) throw error;
-      return (data ?? []) as Row[];
-    },
-    staleTime: 300000,
-  });
-
-  const rows: Row[] = Array.isArray(q.data?.rows) ? q.data.rows : [];
+  const rows: Row[] = q.data?.rows ?? [];
   const total: number = q.data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / 50));
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const filtered = search.trim()
-    ? rows.filter(r => [r.salesperson_name, r.staff_code, r.client_name, r.notes, r.department]
-        .join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+    ? rows.filter(r =>
+        [r.salesperson_name, r.staff_code, r.client_name, r.notes, r.department]
+          .join(' ').toLowerCase().includes(search.trim().toLowerCase()))
     : rows;
 
   async function decide(row: Row, approve: boolean) {
@@ -71,30 +140,64 @@ export default function WorkReportShared({ scope, profile, employmentType, title
       await rpc('review_record', { p_kind: 'reports', p_id: row.id, p_approve: approve });
       setReviewing(null); setSelected(null); setReason('');
       await qc.invalidateQueries({ queryKey: [scope, 'admin-work-reports'] });
-    } catch (e) { setActionError(e); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setActionError(e);
+    } finally {
+      setBusy(false);
+    }
   }
 
   const displayTitle = language === 'zh' ? titleZh : title;
+  const zh = language === 'zh';
 
   return (
-    <main className="content admin-executive">
-      <div className="admin-exec-header">
-        <span className="eyebrow">{eyebrow}</span>
-        <div className="admin-exec-title-row">
-          <h1>{displayTitle}</h1>
-          <Link to="/admin" className="admin-back-link"><ArrowLeft size={15} /> {t('executiveDashboard')}</Link>
+    <main className="content admin-executive wr-page">
+
+      {/* ── Header ── */}
+      <div className="wr-header">
+        <div className="wr-header-left">
+          <span className="eyebrow">{eyebrow}</span>
+          <h1 className="wr-title">{displayTitle}</h1>
+          <p className="wr-subtitle">
+            {zh
+              ? '显示该分类下销售人员提交的工作汇报，支持按状态和日期筛选。'
+              : 'Work reports submitted by salespeople in this classification.'}
+          </p>
         </div>
-        <p style={{color: 'var(--cm-muted)', fontSize: 13, marginTop: 4}}>
-          {language === 'zh'
-            ? '显示该分类下销售人员提交的工作汇报，支持按状态和日期筛选。'
-            : 'Shows work reports submitted by salespeople in this classification, filtered by status and date.'}
-        </p>
+        <Link to="/admin" className="admin-back-link">
+          <ArrowLeft size={15} /> {t('executiveDashboard')}
+        </Link>
       </div>
 
-      {/* Period + filters */}
-      <div className="admin-controls-row" style={{flexWrap: 'wrap', gap: 8, marginBottom: 14}}>
-        <div className="admin-period-bar">
+      {/* ── Summary strip ── */}
+      {!q.isPending && !q.isError && (
+        <div className="wr-summary-strip">
+          <div className="wr-summary-card">
+            <span>{zh ? '总记录' : 'Total records'}</span>
+            <strong>{total}</strong>
+          </div>
+          <div className="wr-summary-card wr-summary-pending">
+            <span>{zh ? '待审批' : 'Pending'}</span>
+            <strong>{rows.filter(r => r.status === 'pending').length}</strong>
+          </div>
+          <div className="wr-summary-card wr-summary-approved">
+            <span>{zh ? '已批准' : 'Approved'}</span>
+            <strong>{rows.filter(r => r.status === 'approved').length}</strong>
+          </div>
+          <div className="wr-summary-card wr-summary-rejected">
+            <span>{zh ? '已拒绝' : 'Rejected'}</span>
+            <strong>{rows.filter(r => r.status === 'rejected').length}</strong>
+          </div>
+          <div className="wr-summary-card wr-summary-period">
+            <CalendarDays size={14} style={{ color: 'var(--cm-violet)' }} />
+            <span>{period.from} → {period.to}</span>
+          </div>
+        </div>
+      )}
+
+      {/* ── Filters ── */}
+      <div className="wr-filters">
+        <div className="admin-period-bar" style={{ flex: 1, minWidth: 0 }}>
           {presets.map(p => (
             <button key={p.label} type="button"
               className={`admin-period-btn${period.label === p.label ? ' active' : ''}`}
@@ -103,172 +206,211 @@ export default function WorkReportShared({ scope, profile, employmentType, title
             </button>
           ))}
         </div>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
-          style={{minHeight: 34, padding: '0 10px', borderRadius: 20, border: '1px solid var(--cm-border)', background: 'var(--cm-surface)', color: 'var(--cm-text)', fontSize: 11}}>
+        <select className="wr-select" value={status}
+          onChange={e => { setStatus(e.target.value); setPage(1); }}>
           <option value="">{t('all')}</option>
           <option value="pending">{t('pending')}</option>
           <option value="approved">{t('approved')}</option>
           <option value="rejected">{t('rejected')}</option>
         </select>
-        <div style={{display: 'flex', alignItems: 'center', gap: 6, minHeight: 34, padding: '0 10px', borderRadius: 20, border: '1px solid var(--cm-border)', background: 'var(--cm-surface)'}}>
-          <Search size={14} style={{color: 'var(--cm-muted)'}} />
+        <div className="wr-search">
+          <Search size={14} />
           <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder={language === 'zh' ? '搜索姓名、备注…' : 'Search name, notes…'}
-            style={{border: 0, outline: 0, background: 'transparent', fontSize: 11, color: 'var(--cm-text)', minWidth: 140}} />
+            placeholder={zh ? '搜索姓名、备注…' : 'Search name, notes…'} />
         </div>
-        <DynamicButton className="admin-refresh-button" onClick={() => qc.invalidateQueries({ queryKey: [scope, 'admin-work-reports'] })}>
-          <RefreshCw size={14} /> {language === 'zh' ? '刷新' : 'Refresh'}
+        <DynamicButton className="admin-refresh-button"
+          onClick={() => qc.invalidateQueries({ queryKey: [scope, 'admin-work-reports'] })}>
+          <RefreshCw size={14} /> {zh ? '刷新' : 'Refresh'}
         </DynamicButton>
       </div>
 
-      {/* Table */}
-      <section className="card" style={{padding: 0, overflow: 'hidden'}}>
-        {q.isPending ? <div style={{padding: 24}}><Loading /></div>
-          : q.isError ? <div style={{padding: 24}}><ErrorNotice error={q.error} retry={() => q.refetch()} /></div>
-          : filtered.length === 0
-            ? <div className="state" style={{padding: 40}}>
-                <FileText size={32} />
-                <h3>{language === 'zh' ? '暂无工作汇报' : 'No work reports found'}</h3>
-                <p style={{color: 'var(--cm-muted)'}}>{language === 'zh' ? '在所选筛选条件下未找到记录。' : 'No records match the selected filters.'}</p>
-              </div>
-            : <div className="admin-dept-table-wrap">
-                <table className="admin-dept-table">
-                  <thead>
-                    <tr>
-                      <th>{language === 'zh' ? '日期' : 'Date'}</th>
-                      <th>{language === 'zh' ? '销售员' : 'Salesperson'}</th>
-                      <th>{language === 'zh' ? '员工编号' : 'Staff Code'}</th>
-                      <th>{language === 'zh' ? '客户' : 'Client'}</th>
-                      <th>{language === 'zh' ? '雇用类型' : 'Emp. Type'}</th>
-                      <th>{t('status')}</th>
-                      <th>{language === 'zh' ? '跟进日期' : 'Follow-up'}</th>
-                      <th>{language === 'zh' ? '操作' : 'Actions'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map(row => (
-                      <tr key={row.id}>
-                        <td>{formatBusinessDate(row.date, language)}</td>
-                        <td><strong>{row.salesperson_name}</strong>{row.territory && <small style={{display: 'block', color: 'var(--cm-muted)', fontSize: 10}}>{row.territory}</small>}</td>
-                        <td>{row.staff_code ?? '—'}</td>
-                        <td>{row.client_name ?? '—'}</td>
-                        <td><span className={`emp-badge ${row.employment_type ?? 'permanent'}`}>{row.employment_type === 'part_time' ? (language === 'zh' ? '兼职' : 'Part-time') : (language === 'zh' ? '全职' : 'Full-time')}</span></td>
-                        <td><span className={`badge ${row.status}`}>{t(row.status)}</span></td>
-                        <td>{row.follow_up_date ? formatBusinessDate(row.follow_up_date, language) : '—'}</td>
-                        <td>
-                          <div className="row-actions">
-                            <DynamicButton className="text-button" onClick={() => setSelected(row)}>
-                              {language === 'zh' ? '查看' : 'View'} <ArrowUpRight size={13} />
-                            </DynamicButton>
-                            {row.status === 'pending' && (
-                              <>
-                                <DynamicButton onClick={() => { setReviewing({ row, action: 'approve' }); setReason(''); }}>
-                                  <CheckCircle2 size={13} /> {t('approved')}
+      {/* ── Table ── */}
+      <section className="card wr-table-card">
+        {q.isPending
+          ? <div className="wr-loading"><Loading /></div>
+          : q.isError
+            ? <div className="wr-error"><ErrorNotice error={q.error} retry={() => q.refetch()} /></div>
+            : filtered.length === 0
+              ? <div className="state wr-empty">
+                  <FileText size={36} />
+                  <h3>{zh ? '暂无工作汇报' : 'No work reports found'}</h3>
+                  <p>{zh ? '在所选筛选条件下未找到记录。' : 'No records match the selected filters.'}</p>
+                </div>
+              : <>
+                  <div className="admin-dept-table-wrap">
+                    <table className="admin-dept-table wr-table">
+                      <thead>
+                        <tr>
+                          <th>{zh ? '日期' : 'Date'}</th>
+                          <th>{zh ? '销售员' : 'Salesperson'}</th>
+                          <th>{zh ? '员工编号' : 'Staff Code'}</th>
+                          <th>{zh ? '客户' : 'Client'}</th>
+                          <th>{zh ? '雇用类型' : 'Type'}</th>
+                          <th>{t('status')}</th>
+                          <th>{zh ? '跟进日期' : 'Follow-up'}</th>
+                          <th>{zh ? '操作' : 'Actions'}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filtered.map(row => (
+                          <tr key={row.id} className={row.status === 'pending' ? 'wr-row-pending' : ''}>
+                            <td className="wr-date-cell">
+                              <CalendarDays size={12} className="wr-date-icon" />
+                              {formatBusinessDate(row.date, language)}
+                            </td>
+                            <td>
+                              <div className="wr-person-cell">
+                                <span className="wr-avatar"><User size={12} /></span>
+                                <div>
+                                  <strong>{row.salesperson_name}</strong>
+                                  {row.territory && <small className="wr-territory">{row.territory}</small>}
+                                </div>
+                              </div>
+                            </td>
+                            <td><code className="wr-code">{row.staff_code ?? '—'}</code></td>
+                            <td>{row.client_name ?? '—'}</td>
+                            <td><EmpBadge type={row.employment_type ?? 'permanent'} language={language} /></td>
+                            <td><StatusBadge status={row.status} t={t} /></td>
+                            <td>{row.follow_up_date ? formatBusinessDate(row.follow_up_date, language) : <span className="wr-muted">—</span>}</td>
+                            <td>
+                              <div className="row-actions">
+                                <DynamicButton className="text-button" onClick={() => setSelected(row)}>
+                                  {zh ? '查看' : 'View'} <ArrowUpRight size={12} />
                                 </DynamicButton>
-                                <DynamicButton className="text-button" onClick={() => { setReviewing({ row, action: 'reject' }); setReason(''); }}>
-                                  <XCircle size={13} /> {t('rejected')}
-                                </DynamicButton>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                                {row.status === 'pending' && (<>
+                                  <DynamicButton className="wr-approve-btn"
+                                    onClick={() => { setReviewing({ row, action: 'approve' }); setReason(''); }}>
+                                    <CheckCircle2 size={12} /> {zh ? '批准' : 'Approve'}
+                                  </DynamicButton>
+                                  <DynamicButton className="text-button wr-reject-btn"
+                                    onClick={() => { setReviewing({ row, action: 'reject' }); setReason(''); }}>
+                                    <XCircle size={12} /> {zh ? '拒绝' : 'Reject'}
+                                  </DynamicButton>
+                                </>)}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Pagination */}
+                  {total > PAGE_SIZE && (
+                    <div className="wr-pagination">
+                      <span className="wr-page-info">
+                        {zh ? `共 ${total} 条 · 第 ${page}/${totalPages} 页` : `${total} records · Page ${page} of ${totalPages}`}
+                      </span>
+                      <div className="wr-page-btns">
+                        <DynamicButton disabled={page <= 1 || q.isFetching}
+                          onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></DynamicButton>
+                        <DynamicButton disabled={page >= totalPages || q.isFetching}
+                          onClick={() => setPage(page + 1)}><ChevronRight size={15} /></DynamicButton>
+                      </div>
+                    </div>
+                  )}
+                </>
         }
-        {/* Pagination */}
-        {total > 50 && (
-          <div className="pagination" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 18px', borderTop: '1px solid var(--cm-border)'}}>
-            <span style={{fontSize: 11, color: 'var(--cm-muted)'}}>{language === 'zh' ? `共 ${total} 条 · 第 ${page}/${totalPages} 页` : `${total} records · Page ${page} of ${totalPages}`}</span>
-            <div style={{display: 'flex', gap: 6}}>
-              <DynamicButton disabled={page <= 1 || q.isFetching} onClick={() => setPage(page - 1)}><ChevronLeft size={15} /></DynamicButton>
-              <DynamicButton disabled={page >= totalPages || q.isFetching} onClick={() => setPage(page + 1)}><ChevronRight size={15} /></DynamicButton>
-            </div>
-          </div>
-        )}
       </section>
 
-      {/* Detail dialog */}
+      {/* ── Detail panel ── */}
       {selected && !reviewing && (
-        <div style={{position: 'fixed', inset: 0, background: 'rgba(12,10,40,.55)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16}}>
-          <div style={{background: 'var(--cm-surface)', borderRadius: 20, padding: 28, maxWidth: 540, width: '100%', maxHeight: '90dvh', overflowY: 'auto', boxShadow: 'var(--cm-elev-2)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 18}}>
+        <div className="wr-overlay" onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}>
+          <div className="wr-detail-panel">
+            <div className="wr-detail-header">
               <div>
                 <span className="eyebrow">{eyebrow}</span>
-                <h2 style={{margin: '4px 0 0', fontSize: 18}}>{language === 'zh' ? '工作汇报详情' : 'Work Report'} #{selected.id}</h2>
+                <h2>{zh ? '工作汇报' : 'Work Report'} <span className="wr-ref">#{selected.id}</span></h2>
               </div>
               <DynamicButton type="button" className="icon-button" onClick={() => setSelected(null)}>✕</DynamicButton>
             </div>
-            <dl style={{display: 'grid', gridTemplateColumns: '140px 1fr', gap: '8px 12px', fontSize: 12}}>
-              {[
-                [language === 'zh' ? '日期' : 'Date', formatBusinessDate(selected.date, language)],
-                [language === 'zh' ? '销售员' : 'Salesperson', selected.salesperson_name],
-                [language === 'zh' ? '员工编号' : 'Staff Code', selected.staff_code ?? '—'],
-                [language === 'zh' ? '地区' : 'Territory', selected.territory ?? '—'],
-                [language === 'zh' ? '客户' : 'Client', selected.client_name ?? '—'],
-                [language === 'zh' ? '雇用类型' : 'Emp. Type', selected.employment_type ?? '—'],
-                [language === 'zh' ? '状态' : 'Status', t(selected.status)],
-                [language === 'zh' ? '备注' : 'Notes', selected.notes ?? '—'],
-                [language === 'zh' ? '跟进日期' : 'Follow-up', selected.follow_up_date ? formatBusinessDate(selected.follow_up_date, language) : '—'],
-                [language === 'zh' ? '审核人' : 'Reviewed by', selected.reviewed_by_name ?? '—'],
-                [language === 'zh' ? '审核时间' : 'Reviewed at', selected.reviewed_at ? formatBusinessDateTime(selected.reviewed_at, language) : '—'],
-              ].map(([label, value]) => (
-                <div key={String(label)} style={{display: 'contents'}}>
-                  <dt style={{color: 'var(--cm-muted)', fontWeight: 650}}>{label}</dt>
-                  <dd style={{margin: 0, color: 'var(--cm-text)', overflowWrap: 'anywhere'}}>{String(value ?? '—')}</dd>
+            <div className="wr-detail-status">
+              <StatusBadge status={selected.status} t={t} />
+              <EmpBadge type={selected.employment_type ?? 'permanent'} language={language} />
+            </div>
+            <dl className="wr-detail-grid">
+              {([
+                [zh ? '日期' : 'Date', formatBusinessDate(selected.date, language)],
+                [zh ? '销售员' : 'Salesperson', selected.salesperson_name],
+                [zh ? '员工编号' : 'Staff Code', selected.staff_code ?? '—'],
+                [zh ? '地区' : 'Territory', selected.territory ?? '—'],
+                [zh ? '客户' : 'Client', selected.client_name ?? '—'],
+                [zh ? '备注' : 'Notes', selected.notes ?? '—'],
+                [zh ? '跟进日期' : 'Follow-up date', selected.follow_up_date ? formatBusinessDate(selected.follow_up_date, language) : '—'],
+                [zh ? '审核人' : 'Reviewed by', selected.reviewed_by_name ?? '—'],
+                [zh ? '审核时间' : 'Reviewed at', selected.reviewed_at ? formatBusinessDateTime(selected.reviewed_at, language) : '—'],
+              ] as [string, string][]).map(([label, value]) => (
+                <div key={label} className="wr-detail-row">
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
                 </div>
               ))}
             </dl>
-            <div className="dialog-actions" style={{marginTop: 20, display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap'}}>
-              {selected.status === 'pending' && (
-                <>
-                  <DynamicButton onClick={() => { setReviewing({ row: selected, action: 'approve' }); setSelected(null); }}>
-                    <CheckCircle2 size={14} /> {language === 'zh' ? '批准' : 'Approve'}
-                  </DynamicButton>
-                  <DynamicButton className="text-button" onClick={() => { setReviewing({ row: selected, action: 'reject' }); setSelected(null); }}>
-                    <XCircle size={14} /> {language === 'zh' ? '拒绝' : 'Reject'}
-                  </DynamicButton>
-                </>
-              )}
+            <div className="wr-detail-actions">
+              {selected.status === 'pending' && (<>
+                <DynamicButton className="primary"
+                  onClick={() => { setReviewing({ row: selected, action: 'approve' }); setSelected(null); }}>
+                  <CheckCircle2 size={14} /> {zh ? '批准' : 'Approve'}
+                </DynamicButton>
+                <DynamicButton className="text-button"
+                  onClick={() => { setReviewing({ row: selected, action: 'reject' }); setSelected(null); }}>
+                  <XCircle size={14} /> {zh ? '拒绝' : 'Reject'}
+                </DynamicButton>
+              </>)}
               <DynamicButton type="button" onClick={() => setSelected(null)}>{t('close')}</DynamicButton>
             </div>
           </div>
         </div>
       )}
 
-      {/* Review dialog */}
+      {/* ── Review confirmation ── */}
       {reviewing && (
-        <div style={{position: 'fixed', inset: 0, background: 'rgba(12,10,40,.55)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16}}>
-          <div style={{background: 'var(--cm-surface)', borderRadius: 20, padding: 28, maxWidth: 420, width: '100%', boxShadow: 'var(--cm-elev-2)'}}>
-            <h2 style={{margin: '0 0 14px', fontSize: 17}}>
-              {reviewing.action === 'approve' ? (language === 'zh' ? '批准工作汇报' : 'Approve Work Report') : (language === 'zh' ? '拒绝工作汇报' : 'Reject Work Report')} #{reviewing.row.id}
+        <div className="wr-overlay">
+          <div className="wr-review-panel">
+            <div className={`wr-review-icon ${reviewing.action === 'approve' ? 'wr-icon-approve' : 'wr-icon-reject'}`}>
+              {reviewing.action === 'approve' ? <CheckCircle2 size={22} /> : <AlertCircle size={22} />}
+            </div>
+            <h2 className="wr-review-title">
+              {reviewing.action === 'approve'
+                ? (zh ? '批准工作汇报' : 'Approve Work Report')
+                : (zh ? '拒绝工作汇报' : 'Reject Work Report')}
             </h2>
-            <p style={{color: 'var(--cm-muted)', fontSize: 12, margin: '0 0 14px'}}>
-              {reviewing.row.salesperson_name} · {formatBusinessDate(reviewing.row.date, language)}
+            <p className="wr-review-meta">
+              #{reviewing.row.id} · {reviewing.row.salesperson_name} · {formatBusinessDate(reviewing.row.date, language)}
             </p>
             {reviewing.action === 'reject' && (
-              <Field label={language === 'zh' ? '拒绝原因（可选）' : 'Reason (optional)'}>
+              <Field label={zh ? '拒绝原因（可选）' : 'Reason (optional)'}>
                 <textarea rows={3} value={reason} onChange={e => setReason(e.target.value)}
-                  style={{width: '100%', boxSizing: 'border-box', borderRadius: 10, border: '1px solid var(--cm-border)', padding: '8px 10px', fontSize: 12, background: 'var(--cm-surface)', color: 'var(--cm-text)'}} />
+                  className="wr-textarea" />
               </Field>
             )}
-            {!!actionError && <div style={{color: '#dc2626', fontSize: 12, margin: '8px 0'}}>{String(actionError instanceof Error ? actionError.message : actionError)}</div>}
-            <div style={{display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16}}>
-              <DynamicButton type="button" disabled={busy} onClick={() => { setReviewing(null); setActionError(null); }}>{t('cancel')}</DynamicButton>
-              <DynamicButton className="primary" disabled={busy} onClick={() => decide(reviewing.row, reviewing.action === 'approve')}>
-                {busy ? t('saving') : (reviewing.action === 'approve' ? (language === 'zh' ? '确认批准' : 'Confirm Approve') : (language === 'zh' ? '确认拒绝' : 'Confirm Reject'))}
+            {!!actionError && (
+              <div className="wr-action-error">
+                <AlertCircle size={14} />
+                {String(actionError instanceof Error ? actionError.message : actionError)}
+              </div>
+            )}
+            <div className="wr-review-actions">
+              <DynamicButton type="button" disabled={busy}
+                onClick={() => { setReviewing(null); setActionError(null); }}>{t('cancel')}</DynamicButton>
+              <DynamicButton
+                className={reviewing.action === 'approve' ? 'primary' : 'danger-button'}
+                disabled={busy}
+                onClick={() => decide(reviewing.row, reviewing.action === 'approve')}>
+                {busy ? t('saving')
+                  : reviewing.action === 'approve'
+                    ? (zh ? '确认批准' : 'Confirm Approve')
+                    : (zh ? '确认拒绝' : 'Confirm Reject')}
               </DynamicButton>
             </div>
           </div>
         </div>
       )}
 
-      <div className="admin-exec-footnote" style={{marginTop: 14}}>
-        {language === 'zh'
+      <div className="admin-exec-footnote" style={{ marginTop: 14 }}>
+        {zh
           ? `显示 ${period.from} 至 ${period.to} 的记录 · 雇用类型分类基于薪资员工登记信息`
-          : `Showing records from ${period.from} to ${period.to} · Employment type derived from payroll employee register`}
+          : `${period.from} → ${period.to} · Employment type from payroll employee register`}
       </div>
     </main>
   );
