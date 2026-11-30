@@ -26,7 +26,7 @@ export default function FinanceExpenses({scope,profile,meta,filters,onFilter,onO
  const [search,setSearch]=useState('');const debounced=useDebounce(search);
  const [page,setPage]=useState(1);const [dialog,setDialog]=useState<{kind:string;id?:number}|null>(null);
  const [notice,setNotice]=useState('');const [error,setError]=useState<unknown>();const [exporting,setExporting]=useState(false);
- const live={retry:false,refetchInterval:15000,refetchIntervalInBackground:false,refetchOnWindowFocus:true};
+ const live={retry:false,refetchInterval:60000,refetchIntervalInBackground:false,refetchOnWindowFocus:true};
  const totals=useQuery({queryKey:[scope,'expense-totals',filters.from,filters.to],queryFn:()=>rpc<Row>('finance_expense_totals',{p_from:filters.from,p_to:filters.to}),...live});
  const args={p_from:filters.from,p_to:filters.to,p_classification:states.classification,p_category:states.category?Number(states.category):null,p_department:states.department?Number(states.department):null,p_account:states.account?Number(states.account):null,p_payment:states.payment,p_search:debounced,p_page:page};
  const listed=useQuery({queryKey:[scope,'expense-register',args],queryFn:()=>rpc<{rows:Row[];total:number}>('finance_expense_register',args),...live});
@@ -231,3 +231,4 @@ function previewTotal(line:Row){
  const raw=micro(String(line.quantity||'1'))*micro(String(line.unit_price||'0'))-micro(String(line.discount||'0'))*1000000n+micro(String(line.tax||'0'))*1000000n;
  return raw>0n?decimal((raw+5000000000n)/10000000000n):'0.00';
 }
+

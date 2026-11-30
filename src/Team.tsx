@@ -23,7 +23,7 @@ export function TeamCards({rows,scope,onSelect}:{rows:Row[];scope:string;onSelec
 }
 export function StaffDetail({row,scope,currentUserId,canEditPhoto=false,onClose,onSaved}:{row:Row;scope:string;currentUserId:number;canEditPhoto?:boolean;onClose:()=>void;onSaved:()=>void}){
  const {t,language}=usePreferences();const [month,setMonth]=useState(nairobiDate().slice(0,7));const [editing,setEditing]=useState(false);const [busy,setBusy]=useState(false);const [error,setError]=useState<unknown>();
- const q=useQuery({queryKey:[scope,'staff-profile',row.id,month],queryFn:()=>rpc<Row>('staff_profile',{p_id:row.id,p_month:`${month}-01`}),refetchInterval:10000,retry:false});
+ const q=useQuery({queryKey:[scope,'staff-profile',row.id,month],queryFn:()=>rpc<Row>('staff_profile',{p_id:row.id,p_month:`${month}-01`}),refetchInterval:30000,retry:false});
  const staffFinance=useQuery({queryKey:[scope,'staff-finance',row.id,month],retry:false,queryFn:()=>rpc<Row>('finance_summary',{p_from:`${month}-01`,p_to:nairobiDate(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0))),p_owner:row.id})});
  const clients=useQuery({queryKey:[scope,'staff-clients',row.id],queryFn:async()=>{const {data,error}=await supabase!.from('clients').select('id,name,location,lifecycle_status').eq('salesperson_id',row.id).order('name').limit(200);if(error)throw new Error(error.message);return (data??[]) as Row[];}});
  const person=q.data?.person??row;const [draft,setDraft]=useState<Row>({});
@@ -43,3 +43,4 @@ export function StaffDetail({row,scope,currentUserId,canEditPhoto=false,onClose,
  <div className="dialog-actions">{q.data&&<DynamicButton className="primary" onClick={startEdit}><Pencil size={15}/>{t('editStaff')}</DynamicButton>}<DynamicButton onClick={onClose}>{t('close')}</DynamicButton></div></>}
  </Dialog>;
 }
+

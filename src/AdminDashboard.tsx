@@ -697,3 +697,4 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
     </main>
   );
 }
+

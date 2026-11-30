@@ -13,9 +13,9 @@ import { DynamicButton } from './DynamicButton';
 
 export default function Dashboard({scope,profile}:{scope:string;profile:Profile}) {
  const {t,language}=usePreferences();const [month,setMonth]=useState(nairobiDate().slice(0,7));const qc=useQueryClient();
- const summary=useQuery({queryKey:[scope,'summary',month],queryFn:()=>rpc<Row>('monthly_summary',{p_month:`${month}-01`}),refetchInterval:10000});
+ const summary=useQuery({queryKey:[scope,'summary',month],queryFn:()=>rpc<Row>('monthly_summary',{p_month:`${month}-01`}),refetchInterval:30000});
  const trend=useQuery({queryKey:[scope,'trend',month],queryFn:()=>salesTrend(month),staleTime:60000});
- const monitor=useQuery({queryKey:[scope,'monitor'],queryFn:workload,refetchInterval:10000});
+ const monitor=useQuery({queryKey:[scope,'monitor'],queryFn:workload,refetchInterval:30000});
  const last=Math.min(summary.dataUpdatedAt||Infinity,monitor.dataUpdatedAt||Infinity);
  const updated=Number.isFinite(last)?formatBusinessTime(last):'—';
  const dateTime=(value:string)=>formatBusinessDateTime(value,language);
@@ -44,3 +44,4 @@ function SalesChart({values}:{values:Row[]}) {
  const chosen=values[Math.min(selected,values.length-1)];
  return <div className="sales-chart"><div className="chart-head"><div><strong>{formatMoney(chosen.monthly_sales,language)}</strong><span>{chosen.month}</span></div><div className="segmented" aria-label={t('chartView')}><DynamicButton aria-pressed={mode==='line'} onClick={()=>setMode('line')}>{t('lineView')}</DynamicButton><DynamicButton aria-pressed={mode==='bars'} onClick={()=>setMode('bars')}>{t('barView')}</DynamicButton></div></div><svg viewBox="0 0 590 185" role="img" aria-label={t('salesTrend')}><defs><linearGradient id="sales-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--purple)" stopOpacity=".24"/><stop offset="100%" stopColor="var(--purple)" stopOpacity="0"/></linearGradient></defs>{[30,75,120,170].map(y=><line key={y} x1="25" x2="570" y1={y} y2={y} stroke="var(--border)" strokeDasharray="4 6"/>)}{mode==='line'?<><path d={area} fill="url(#sales-fill)"/><path d={path} fill="none" stroke="var(--purple)" strokeWidth="3" strokeLinejoin="round"/>{xy.map(([x,y],i)=><circle key={i} cx={x} cy={y} r={selected===i?6:4} fill={selected===i?'var(--teal)':'var(--surface)'} stroke="var(--purple)" strokeWidth="2"/>)}</>:xy.map(([x,y],i)=><rect key={i} x={x-19} y={y} width="38" height={170-y} rx="7" fill={selected===i?'var(--teal)':'var(--purple)'} opacity={selected===i?1:.6}/> )}</svg><div className="chart-months">{values.map((row,i)=><DynamicButton key={row.month} aria-label={`${row.month} · ${formatMoney(row.monthly_sales,language)}`} aria-pressed={selected===i} onClick={()=>setSelected(i)}>{monthLabel(row.month)}</DynamicButton>)}</div></div>;
 }
+

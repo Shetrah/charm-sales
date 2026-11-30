@@ -25,12 +25,12 @@ export default function Logistics({scope,desk=false,initial='overview'}:{scope:s
  const [busy,setBusy]=useState(false);const [dialogError,setDialogError]=useState<unknown>();const [notice,setNotice]=useState('');
  const autoOpened=useRef<string|null>(null);const today=nairobiDate();
  const money=(value:unknown)=>Number(value??0).toLocaleString(language==='zh'?'zh-CN':'en-KE');
- const deliveries=useQuery({queryKey:[scope,'deliveries'],refetchInterval:10000,queryFn:async()=>{const {data,error}=await supabase!.from('sales_deliveries').select('*').order('id',{ascending:false}).limit(100);if(error)throw error;return enrich(data as Row[]);}});
+ const deliveries=useQuery({queryKey:[scope,'deliveries'],refetchInterval:30000,queryFn:async()=>{const {data,error}=await supabase!.from('sales_deliveries').select('*').order('id',{ascending:false}).limit(100);if(error)throw error;return enrich(data as Row[]);}});
  const orders=useQuery({queryKey:[scope,'logistics-orders'],queryFn:async()=>{const {data,error}=await supabase!.from('orders').select('id,client_id,salesperson_id,total,status,due_date,confirmed_at').eq('status','confirmed').order('id',{ascending:false}).limit(100);if(error)throw error;return enrich(data as Row[]);}});
  const ledger=useQuery({queryKey:[scope,'inventory-ledger'],enabled:tab==='ledger'||tab==='inventory',refetchInterval:15000,queryFn:async()=>{const result=await rpc<{rows:Row[]}>('sales_inventory_ledger',{p_limit:60});return result.rows;}});
  const inventory=useQuery({queryKey:[scope,'logistics-inventory-summary'],enabled:tab==='overview'||tab==='inventory',refetchInterval:15000,queryFn:()=>rpc<{rows:Row[]}>('logistics_inventory_summary')});
  const intake=useQuery({queryKey:[scope,'logistics-intake'],enabled:desk,refetchInterval:15000,queryFn:async()=>rpc<Row[]>('logistics_order_intake')});
- const pendingOrders=useQuery({queryKey:[scope,'logistics-pending-orders'],enabled:desk,refetchInterval:10000,queryFn:async()=>{const {data,error}=await supabase!.from('orders').select('id,client_id,salesperson_id,total,status,due_date,created_at').eq('status','pending').order('id',{ascending:false}).limit(100);if(error)throw error;return enrich(data as Row[]);}});
+ const pendingOrders=useQuery({queryKey:[scope,'logistics-pending-orders'],enabled:desk,refetchInterval:30000,queryFn:async()=>{const {data,error}=await supabase!.from('orders').select('id,client_id,salesperson_id,total,status,due_date,created_at').eq('status','pending').order('id',{ascending:false}).limit(100);if(error)throw error;return enrich(data as Row[]);}});
  const summary=useMemo(()=>{const rows=deliveries.data??[];return {planned:rows.filter(r=>r.status==='planned').length,dispatched:rows.filter(r=>r.status==='dispatched').length,deliveredToday:rows.filter(r=>r.status==='delivered'&&r.delivered_at&&nairobiDate(new Date(r.delivered_at))===today).length,failed:rows.filter(r=>r.status==='failed').length};},[deliveries.data,today]);
  const ready=useMemo(()=>{const assigned=new Set((deliveries.data??[]).map(row=>String(row.order_id)));return (orders.data??[]).filter(order=>!assigned.has(String(order.id)));},[orders.data,deliveries.data]);
  const gapsOf=(row:Row):Row[]=>Array.isArray(row.short_items)?row.short_items:[];
@@ -215,3 +215,4 @@ export default function Logistics({scope,desk=false,initial='overview'}:{scope:s
   {note&&<OrderDocumentViewer scope={scope} orderId={Number(note.order_id)} initial={documentKind} onClose={closeNote}/>}
  </main>;
 }
+
