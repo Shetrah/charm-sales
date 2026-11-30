@@ -16,11 +16,6 @@ const moduleLink = (id: string) => `/admin/modules/${id}`;
  */
 export const adminFramework: AdminFrameworkNode[] = [
   {
-    id: 'settings', label: 'Settings', icon: 'settings', children: [
-      { id: 'permission-start-stop', label: 'Permission / Start-Stop Settings', to: moduleLink('permission-start-stop') },
-    ],
-  },
-  {
     id: 'production', label: 'Production', icon: 'factory', to: '/admin/production', children: [
       {
         id: 'raw-material-warehouse', label: 'Raw Material Warehouse', icon: 'warehouse', children: [
@@ -154,21 +149,21 @@ export const adminFramework: AdminFrameworkNode[] = [
               { id: 'full-time-application-approval', label: 'Application / Approval', to: moduleLink('full-time-application-approval') },
             ] },
             { id: 'full-time-itinerary', label: 'Itinerary', children: [
-              { id: 'full-time-trip-tracking', label: 'Trip Tracking', to: moduleLink('full-time-trip-tracking') },
+              { id: 'full-time-itinerary-list', label: 'Itineraries', to: '/plans?tab=itineraries' },
+              { id: 'full-time-travel-requests', label: 'Travel Requests', to: '/expenses?tab=requests' },
+              { id: 'full-time-trip-tracking', label: 'Trip Tracking', to: '/plans?tab=tripTracking' },
+              { id: 'full-time-travel-history', label: 'History', to: '/plans?tab=history' },
             ] },
             { id: 'full-time-report', label: 'Report', children: [
-              { id: 'full-time-work-report', label: 'Work Report', to: moduleLink('full-time-work-report') },
+              { id: 'full-time-work-report', label: 'Work Report', to: '/admin/sales/work-report/full-time' },
             ] },
           ] },
           { id: 'part-time-sales', label: 'Part-Time Sales', children: [
             { id: 'part-time-declaration', label: 'Declare', children: [
               { id: 'part-time-application-approval', label: 'Application / Approval', to: moduleLink('part-time-application-approval') },
             ] },
-            { id: 'part-time-itinerary', label: 'Itinerary', children: [
-              { id: 'part-time-trip-tracking', label: 'Trip Tracking', to: moduleLink('part-time-trip-tracking') },
-            ] },
             { id: 'part-time-report', label: 'Report', children: [
-              { id: 'part-time-work-report', label: 'Work Report', to: moduleLink('part-time-work-report') },
+              { id: 'part-time-work-report', label: 'Work Report', to: '/admin/sales/work-report/part-time' },
             ] },
           ] },
         ],
@@ -242,6 +237,12 @@ export const adminFramework: AdminFrameworkNode[] = [
       },
     ],
   },
+  {
+    id: 'settings', label: 'Settings', icon: 'settings', children: [
+      { id: 'role-management', label: 'Role Management', icon: 'key', to: '/admin/roles' },
+      { id: 'permission-start-stop', label: 'Permission / Start-Stop Settings', to: moduleLink('permission-start-stop') },
+    ],
+  },
 ];
 
 export type AdminModuleInfo = { title: string; department: string; status: 'planned'; note: string };
@@ -255,11 +256,11 @@ export const adminModuleInfo: Record<string, AdminModuleInfo> = {
   'periodic-maintenance-unfinished': { title: 'Periodic Maintenance – Unfinished', department: 'Production', status: 'planned', note: 'A periodic equipment maintenance registration workflow is not present in the current source.' },
   'new-equipment-approval': { title: 'New Equipment Procurement Approval', department: 'Production', status: 'planned', note: 'A dedicated new-equipment procurement request and central approval workflow is not present in the current source.' },
   'new-equipment-completed': { title: 'New Equipment Procurement Completed', department: 'Production', status: 'planned', note: 'A dedicated completed equipment procurement register is not present in the current source.' },
-  'full-time-application-approval': { title: 'Full-Time Sales Application / Approval', department: 'Sales', status: 'planned', note: 'The current application supports salesperson accounts and field workflows, but it does not distinguish full-time salesperson applications from part-time applications as shown in the framework.' },
-  'full-time-trip-tracking': { title: 'Full-Time Sales Trip Tracking', department: 'Sales', status: 'planned', note: 'The current application has a shared itinerary and trip workflow, but the existing data model does not reliably distinguish full-time from part-time salespeople. This framework entry remains separate until the classification is confirmed.' },
+  'full-time-application-approval': { title: 'Full-Time Sales Application / Approval', department: 'Sales', status: 'planned', note: 'The staff directory supports full-time and part-time salesperson classifications. A separate applicant submission and approval register is not present; the connected workspace shows the current classified team and links to the existing HR, user, itinerary and report workflows.' },
+  'full-time-trip-tracking': { title: 'Full-Time Sales Trip Tracking', department: 'Sales', status: 'planned', note: 'Uses the shared itinerary and visit workflow, filtered to salespeople classified as full-time. Planned stops are linked to actual field visits when salesperson, customer and work date match.' },
   'full-time-work-report': { title: 'Full-Time Sales Work Report', department: 'Sales', status: 'planned', note: 'The current application has shared work-report records, but the existing data model does not reliably distinguish full-time from part-time salespeople. This framework entry remains separate until the classification is confirmed.' },
   'part-time-application-approval': { title: 'Part-Time Sales Application / Approval', department: 'Sales', status: 'planned', note: 'The current application supports salesperson accounts and field workflows, but it does not distinguish full-time salesperson applications from part-time applications as shown in the framework.' },
-  'part-time-trip-tracking': { title: 'Part-Time Sales Trip Tracking', department: 'Sales', status: 'planned', note: 'The current application has a shared itinerary and trip workflow, but the existing data model does not reliably distinguish full-time from part-time salespeople. This framework entry remains separate until the classification is confirmed.' },
+  'part-time-trip-tracking': { title: 'Part-Time Sales Trip Tracking', department: 'Sales', status: 'planned', note: 'Uses the shared itinerary and visit workflow, filtered to salespeople classified as part-time. Planned stops are linked to actual field visits when salesperson, customer and work date match.' },
   'part-time-work-report': { title: 'Part-Time Sales Work Report', department: 'Sales', status: 'planned', note: 'The current application has shared work-report records, but the existing data model does not reliably distinguish full-time from part-time salespeople. This framework entry remains separate until the classification is confirmed.' },
   'cooperating-agents-info': { title: 'Cooperating Agents – Customer Information', department: 'Sales', status: 'planned', note: 'A shared customer register exists. The current customer_segment values are retail, distributor, key_account and institutional; the source does not establish a safe mapping from those values to Agent, Wholesaler and Store. Category-specific filtering must wait for an agreed business mapping.' },
   'cooperating-agents-contracts': { title: 'Cooperating Agents – Contract Files', department: 'Sales', status: 'planned', note: 'Customer records exist, but a dedicated agent contract-file register was not confirmed in the current customer workflow.' },
