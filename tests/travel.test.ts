@@ -98,7 +98,7 @@ describe.sequential('Field travel & planning', () => {
   await db.exec('reset role');
   expect(await scalar("select count(*)::int from charm.finance_notifications where recipient_id=2 and event='travel_request_approved' and entity_id=$1", [request])).toBe(1);
   expect(await scalar("select count(*)::int from charm.finance_notifications where recipient_id=4 and entity='expenses' and entity_id=$1", [request])).toBe(0);
-  expect(await scalar('select count(*)::int from charm.finance_requests where source_expense_id=$1', [request])).toBe(0);
+  expect(await scalar("select count(*)::int from charm.finance_requests where source_expense_id=$1 and source_type='travel' and kind='expense'", [request])).toBe(1);
  });
 
  it('sends a material change on an approved itinerary back for reapproval and restores the linked status', async () => {

@@ -1,0 +1,488 @@
+
+ RUN  v4.1.11 D:/WEBSITES/charm-sales
+
+ ❯ tests/migration.test.ts (22 tests | 4 failed) 23238ms
+     ✓ preserves 48 variants, null quotation prices and source discrepancies 158ms
+     ✓ enforces row ownership, hides passwords and forbids direct writes  397ms
+     × lets each staff member update only their own profile through the audited RPC 217ms
+     ✓ creates exact multi-line orders and protects concurrent retry payload identity  921ms
+     × refuses order submission without a complete, submitted and reviewed contract 554ms
+     × requires admin approval, counts pending as zero and records approvals atomically 504ms
+     ✓ pending payments leave balances unchanged and verified partial payments never increase sales  992ms
+     ✓ blocks approval of own orders, payments and expense requests  992ms
+     ✓ uses Nairobi confirmation boundaries and retains sales history after client assignment  878ms
+     ✓ enforces private uploads and immutable verified payment evidence  706ms
+     ✓ rejects invalid GPS, supports delayed idempotent batches and blocks other routes 199ms
+     ✓ blocks inactive accounts and unmapped authenticated users 55ms
+     × links legacy accounts only through the service role and preserves their ID and role 75ms
+     ✓ edits staff securely without changing historical attribution and exposes exact admin profile metrics 138ms
+     ✓ captures client coordinates only for the owner or administrator 61ms
+     ✓ only admins can manage staff and nobody can deactivate or delete their own account 40ms
+     ✓ requires consent, records GPS exceptions, enforces one active visit and requires a unique complete report to close  307ms
+     ✓ builds traceable management reports with freshness, versions and narrative fallback  447ms
+     ✓ deactivates and reactivates staff without changing ownership or financial history 126ms
+     ✓ deletes staff from the directory while retaining every historical record and blocking reactivation 140ms
+     ✓ uses exact cents without multiplying carton size 3ms
+     ✓ provides English and Simplified Chinese for every defined interface key 274ms
+ ❯ tests/finance.test.ts (19 tests | 16 failed) 25817ms
+     × creates one request, keeps exact money and prevents unauthorized admin/finance actions 279ms
+     × finance officers configure budgets, verified recipients and confirmed opening funds 61ms
+     × enforces self-approval, monthly commitments and returned requests with reasons 146ms
+     × routes only approved or partial requests to disbursement and keeps outstanding queues all-time and scoped 36ms
+     × shows requests without a date range while keeping the filtered date range intact 111ms
+     × requires evidence and confirmation, supports partial payments and rejects conflicting retries 48ms
+     × outstanding drilldown includes older balances and payment queues move immediately after confirmation 30ms
+     × blocks another outstanding advance and records durable, recipient-scoped notifications 27ms
+     × checks receipt totals and refund confirmation before closing a fully settled advance 23ms
+     × enforces exact statement matching, duplicate references and insufficient funds 28ms
+     ✓ salespeople cannot access other requests or configure finances 172ms
+     × supplier payouts require Admin approval and the same officer can complete payment and preserve payee snapshots 22ms
+     × closes fully disbursed direct company expenses without accountability while preserving their audit trail 99ms
+     × integrates customer receipts once, assigns confirmed funds and waits for a real statement to reconcile 604ms
+     × links legacy travel requests once and synchronizes financial decisions with their original IDs 118ms
+     × reconciles a refund against its actual bank date when Finance reviews it later 28ms
+     × records one company expense and reports it once through every downstream register 866ms
+     ✓ reapplies the reviewed compatibility bundle without changing completed records or exact balances  1878ms
+     ✓ private evidence is owner-scoped, cannot be overwritten, and CSV cells cannot execute formulas 93ms
+ ❯ tests/people.test.ts (5 tests | 1 failed) 16579ms
+     × assigns stable staff codes and keeps them on new staff 159ms
+     ✓ records dated client ownership changes and lifecycle decisions 246ms
+     ✓ derives attendance from verified visits and supports audited corrections 216ms
+     ✓ routes leave through submission, balance checks, approval and attendance 159ms
+     ✓ snapshots commission rates per order and preserves history when rules change  375ms
+ ❯ tests/logistics-desk.test.ts (11 tests | 1 failed) 17159ms
+     ✓ assigns the fulfilment role through the staff editor and rejects unknown roles 94ms
+     ✓ opens the order book, clients, colleagues and deliveries to the desk only 181ms
+     ✓ checks stock per order line and never lets two orders spend the same bottles 64ms
+     ✓ refuses production work that the store already covers or that the desk does not own 85ms
+     ✓ schedules exactly the shortfall, flags the order as under production and tells only the owner and admins 133ms
+     ✓ plans a delivery for another salesperson’s order and clears the production flag 167ms
+     ✓ will not queue production while a delivery is already on the road 120ms
+     ✓ serves documents and the ledger to the desk across the whole order book 63ms
+     ✓ stores identity photos only for the person or an administrator and demands a real upload 195ms
+     ✓ keeps product imagery writable by the desk and readable in the catalogue 145ms
+     × routes a newly confirmed order to the desk, its owner and finance but not to other salespeople 89ms
+ ❯ tests/travel.test.ts (6 tests | 1 failed) 15690ms
+     ✓ creates and submits an itinerary without creating a travel request and never counts planning as a visit 297ms
+     × requires an authorized administrator, records the decision and notifies only the requester and approver 231ms
+     ✓ sends a material change on an approved itinerary back for reapproval and restores the linked status  320ms
+     ✓ links a saved visit to the planned stop and separates estimated, approved and actual amounts  450ms
+     ✓ routes a policy-threshold request through finance and notifies finance once  394ms
+     ✓ uses half-open Kenyan midnight and Monday-based reporting boundaries  658ms
+ ❯ tests/notifications.test.ts (5 tests | 3 failed) 14531ms
+     × sends a new order only to the approver 92ms
+     ✓ informs the owner and fulfilment desk when an order is confirmed, without copying unrelated staff 74ms
+     ✓ routes a pending payment to admin and finance only 47ms
+     × keeps field visits and daily reports with the person who logged them 65ms
+     × tells only the salespeople still waiting for a production lot when a batch is released 196ms
+stderr | tests/staff-onboarding.test.ts > Admin temporary-password onboarding Edge handler > creates an immediately usable Auth account and links it without sending invitations
+[add-staff] Failed to set must_change_password flag for user 42 TypeError: service.from is not a function
+    at eval (eval at setup (D:/WEBSITES/charm-sales/tests/staff-onboarding.test.ts:16:2), <anonymous>:72:27)
+    at D:/WEBSITES/charm-sales/tests/staff-onboarding.test.ts:23:34
+    at file:///D:/WEBSITES/charm-sales/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+ ❯ tests/staff-onboarding.test.ts (3 tests | 1 failed) 867ms
+     × creates an immediately usable Auth account and links it without sending invitations 453ms
+     ✓ rejects non-admins, foreign origins, missing tokens and invalid roles/passwords before creation 182ms
+     ✓ preserves existing accounts and never deletes an account after an uncertain linking response 223ms
+ ✓ tests/search.test.ts (7 tests) 18026ms
+ ✓ tests/pricing.test.ts (6 tests) 12018ms
+ ✓ tests/logistics.test.ts (9 tests) 11573ms
+ ✓ tests/documents.test.ts (7 tests) 10444ms
+ ✓ tests/location.test.ts (4 tests) 62ms
+ ✓ tests/dates.test.ts (5 tests) 39ms
+ ✓ tests/insights.test.ts (3 tests) 142ms
+ ✓ tests/errors.test.ts (2 tests) 11ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 27 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > creates one request, keeps exact money and prevents unauthorized admin/finance actions
+AssertionError: expected [Function] to throw error including 'financeLocked' but got 'forbidden'
+
+Expected: "financeLocked"
+Received: "forbidden"
+
+ ❯ tests/finance.test.ts:32:106
+     30|   expect(await scalar('select count(*)::int from charm.finance_request…
+     31|   await user(1);await expect(db.query("select charm.finance_review_req…
+     32|   await expect(db.query("select charm.finance_disburse($1,$2,1,'1.00',…
+       |                                                                                                          ^
+     33|   await expect(db.query("update charm.finance_requests set status='app…
+     34|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > finance officers configure budgets, verified recipients and confirmed opening funds
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > supplier payouts require Admin approval and the same officer can complete payment and preserve payee snapshots
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > links legacy travel requests once and synchronizes financial decisions with their original IDs
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > reconciles a refund against its actual bank date when Finance reviews it later
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > records one company expense and reports it once through every downstream register
+error: forbidden
+ ❯ ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:423:47
+ ❯ ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:208:8
+ ❯ ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:99:38
+ ❯ node_modules/@electric-sql/pglite/src/pglite.ts:398:27
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2619312
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2620199
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:5288949
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:371926
+ ❯ invoke_v node_modules/@electric-sql/pglite/release/pglite.js:9:426906
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:374043
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > enforces self-approval, monthly commitments and returned requests with reasons
+AssertionError: expected [Function] to throw error including 'budgetExceeded' but got 'budgetMissing'
+
+Expected: "budgetExceeded"
+Received: "budgetMissing"
+
+ ❯ tests/finance.test.ts:47:112
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > routes only approved or partial requests to disbursement and keeps outstanding queues all-time and scoped
+AssertionError: expected +0 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ ❯ tests/finance.test.ts:53:150
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > shows requests without a date range while keeping the filtered date range intact
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/finance.test.ts:57:172
+     55|  });
+     56|  it('shows requests without a date range while keeping the filtered da…
+     57|   await user(4);const all=await scalar("select charm.finance_register(…
+       |                                                                                                                                                                            ^
+     58|   const filtered=await scalar("select charm.finance_register('requests…
+     59|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > requires evidence and confirmation, supports partial payments and rejects conflicting retries
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > blocks another outstanding advance and records durable, recipient-scoped notifications
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > checks receipt totals and refund confirmation before closing a fully settled advance
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > enforces exact statement matching, duplicate references and insufficient funds
+error: new row violates row-level security policy for table "objects"
+ ❯ ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:423:47
+ ❯ ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:208:8
+ ❯ ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:99:38
+ ❯ node_modules/@electric-sql/pglite/src/pglite.ts:398:27
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2619312
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2620199
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:5288949
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:371926
+ ❯ invoke_v node_modules/@electric-sql/pglite/release/pglite.js:9:426906
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:374043
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > outstanding drilldown includes older balances and payment queues move immediately after confirmation
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/finance.test.ts:72:154
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > closes fully disbursed direct company expenses without accountability while preserving their audit trail
+error: budgetMissing
+ ❯ ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:423:47
+ ❯ ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:208:8
+ ❯ ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:99:38
+ ❯ node_modules/@electric-sql/pglite/src/pglite.ts:398:27
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2619312
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2620199
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:5288949
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:371926
+ ❯ invoke_v node_modules/@electric-sql/pglite/release/pglite.js:9:426906
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:374043
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/27]⎯
+
+ FAIL  tests/finance.test.ts > Integrated finance controls in PostgreSQL > integrates customer receipts once, assigns confirmed funds and waits for a real statement to reconcile
+error: invalid
+ ❯ ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:423:47
+ ❯ ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:208:8
+ ❯ ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:99:38
+ ❯ node_modules/@electric-sql/pglite/src/pglite.ts:398:27
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2619312
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2620199
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:5288949
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:371926
+ ❯ invoke_v node_modules/@electric-sql/pglite/release/pglite.js:9:426906
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:374043
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/27]⎯
+
+ FAIL  tests/logistics-desk.test.ts > Logistics fulfilment desk > routes a newly confirmed order to the desk, its owner and finance but not to other salespeople
+AssertionError: expected [ 3, 5 ] to deeply equal [ 3, 4, 5 ]
+
+- Expected
++ Received
+
+  [
+    3,
+-   4,
+    5,
+  ]
+
+ ❯ tests/logistics-desk.test.ts:250:54
+    248|   await asSystem(admin);
+    249|   await db.exec("update charm.orders set status='confirmed',confirmed_…
+    250|   expect(await recipients('confirmed', 'orders', 5)).toEqual([3, 4, 5]…
+       |                                                      ^
+    251|   await asUser(desk);
+    252|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/27]⎯
+
+ FAIL  tests/migration.test.ts > Supabase PostgreSQL migration and permissions > lets each staff member update only their own profile through the audited RPC
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/migration.test.ts:58:119
+     56|   expect(await scalar('select phone from charm.users where id=2')).toB…
+     57|   await expect(db.query("update charm.users set name='No direct write'…
+     58|   expect(await scalar("select count(*)::int from charm.audit_logs wher…
+       |                                                                                                                       ^
+     59|  });
+     60|  it('creates exact multi-line orders and protects concurrent retry pay…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/27]⎯
+
+ FAIL  tests/migration.test.ts > Supabase PostgreSQL migration and permissions > refuses order submission without a complete, submitted and reviewed contract
+AssertionError: promise resolved "{ rows: [ { …(1) } ], …(2) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "affectedRows": 0,
++   "fields": [
++     {
++       "dataTypeID": 2278,
++       "name": "submit_order_draft",
++     },
++   ],
++   "rows": [
++     {
++       "submit_order_draft": "",
++     },
++   ],
+  }
+
+ ❯ tests/migration.test.ts:79:70
+     77|   await expect(db.query('select charm.submit_order_contract($1,$2,fals…
+     78|   await expect(db.query('select charm.submit_order_contract($1,$2,true…
+     79|   await expect(db.query('select charm.submit_order_draft($1)',[bare]))…
+       |                                                                      ^
+     80|   const path=`orders/${bare}/${key()}.png`;
+     81|   await db.query("insert into storage.objects(bucket_id,name) values('…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/27]⎯
+
+ FAIL  tests/migration.test.ts > Supabase PostgreSQL migration and permissions > requires admin approval, counts pending as zero and records approvals atomically
+AssertionError: promise resolved "{ …(3) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "affectedRows": 0,
++   "fields": [
++     {
++       "dataTypeID": 2278,
++       "name": "approve_order",
++     },
++   ],
++   "rows": [
++     {
++       "approve_order": "",
++     },
++   ],
+  }
+
+ ❯ tests/migration.test.ts:107:102
+    105|   expect((await scalar('select charm.monthly_summary($1)',[month])).mo…
+    106|   await expect(db.query('select charm.approve_order($1,true)',[order])…
+    107|   await asUser(admin);await expect(db.query('select charm.approve_orde…
+       |                                                                                                      ^
+    108|   await db.query('select charm.approve_order($1,true,null,true)',[orde…
+    109|   await expect(db.query('select charm.approve_order($1,true,null,true)…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/27]⎯
+
+ FAIL  tests/migration.test.ts > Supabase PostgreSQL migration and permissions > links legacy accounts only through the service role and preserves their ID and role
+AssertionError: expected 'Sales A Updated' to be 'A' // Object.is equality
+
+Expected: "A"
+Received: "Sales A Updated"
+
+ ❯ tests/migration.test.ts:180:56
+    178|   expect(await scalar("select charm.link_staff($1,$2,'a@test.invalid',…
+    179|   await asUser(a);expect(await scalar('select role from charm.users'))…
+    180|   expect(await scalar('select name from charm.users')).toBe('A');
+       |                                                        ^
+    181|   await db.exec('reset role;set role service_role');
+    182|   await expect(db.query("select charm.link_staff($1,$2,'admin@test.inv…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/27]⎯
+
+ FAIL  tests/notifications.test.ts > Notification routing > sends a new order only to the approver
+AssertionError: expected 4 to be 5 // Object.is equality
+
+- Expected
++ Received
+
+- 5
++ 4
+
+ ❯ tests/notifications.test.ts:67:31
+     65|   await db.exec(`insert into charm.order_items(order_id,product_id,pro…
+     66|    values(1,9301,'Liquid Soap 5L','bottle',3,100,300)`);
+     67|   expect(await notifyCount()).toBe(before + 1);
+       |                               ^
+     68|   expect(await recipients('orders', 'orders_submitted')).toEqual([1]);
+     69|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/27]⎯
+
+ FAIL  tests/notifications.test.ts > Notification routing > keeps field visits and daily reports with the person who logged them
+AssertionError: expected 9 to be 8 // Object.is equality
+
+- Expected
++ Received
+
+- 8
++ 9
+
+ ❯ tests/notifications.test.ts:94:31
+     92|   await db.exec(`insert into charm.reports(submission_key,salesperson_…
+     93|    values('90000000-0000-4000-8000-000000000104',2,current_date,1,'Two…
+     94|   expect(await notifyCount()).toBe(before);
+       |                               ^
+     95|   expect(await recipients('visits', 'visits_submitted')).toEqual([]);
+     96|   expect(await recipients('reports', 'reports_submitted')).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/27]⎯
+
+ FAIL  tests/notifications.test.ts > Notification routing > tells only the salespeople still waiting for a production lot when a batch is released
+error: productionProductMappingRequired
+ ❯ ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:423:47
+ ❯ ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:208:8
+ ❯ ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:99:38
+ ❯ node_modules/@electric-sql/pglite/src/pglite.ts:398:27
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2619312
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2620199
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:5288949
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:371926
+ ❯ invoke_v node_modules/@electric-sql/pglite/release/pglite.js:9:426906
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:374043
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/27]⎯
+
+ FAIL  tests/people.test.ts > People, attendance, leave and commissions > assigns stable staff codes and keeps them on new staff
+error: update or delete on table "users" violates foreign key constraint "payroll_employees_source_user_id_fkey" on table "payroll_employees"
+ ❯ ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:423:47
+ ❯ ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:208:8
+ ❯ ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:99:38
+ ❯ node_modules/@electric-sql/pglite/src/pglite.ts:398:27
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2619312
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:2620199
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:5288949
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:371926
+ ❯ invoke_v node_modules/@electric-sql/pglite/release/pglite.js:9:426906
+ ❯ null.<anonymous> wasm:/wasm/021d3ac6:1:374043
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/27]⎯
+
+ FAIL  tests/staff-onboarding.test.ts > Admin temporary-password onboarding Edge handler > creates an immediately usable Auth account and links it without sending invitations
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'link_staff', …(1) ]
+
+Received:
+
+  1st vi.fn() call:
+
+@@ -2,10 +2,11 @@
+    "link_staff",
+    {
+      "p_actor": "admin-auth-id",
+      "p_auth": "new-auth-id",
+      "p_email": "new@test.invalid",
++     "p_employment_type": null,
+      "p_name": "New employee",
+      "p_role": "finance_officer",
+      "p_staff_code": "TEST-001",
+    },
+  ]
+
+
+Number of calls: 1
+
+ ❯ tests/staff-onboarding.test.ts:25:17
+     23|   const s=setup();const response=await s.send(staff);expect(response.s…
+     24|   expect(s.createUser).toHaveBeenCalledWith({email:staff.email,passwor…
+     25|   expect(s.rpc).toHaveBeenCalledWith('link_staff',{p_actor:'admin-auth…
+       |                 ^
+     26|   expect(s.rpc.mock.calls.some(call=>JSON.stringify(call).includes(sta…
+     27|  });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/27]⎯
+
+ FAIL  tests/travel.test.ts > Field travel & planning > requires an authorized administrator, records the decision and notifies only the requester and approver
+AssertionError: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/travel.test.ts:101:114
+     99|   expect(await scalar("select count(*)::int from charm.finance_notific…
+    100|   expect(await scalar("select count(*)::int from charm.finance_notific…
+    101|   expect(await scalar('select count(*)::int from charm.finance_request…
+       |                                                                                                                  ^
+    102|  });
+    103|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/27]⎯
+
+
+ Test Files  7 failed | 8 passed (15)
+      Tests  27 failed | 87 passed (114)
+   Start at  11:26:08
+   Duration  200.21s (transform 5.29s, setup 0ms, import 14.85s, tests 166.20s, environment 7ms)
+

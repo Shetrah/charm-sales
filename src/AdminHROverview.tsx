@@ -180,7 +180,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
       <div className="page-heading">
         <div>
           <span className="eyebrow">CHARM KENYA — HR</span>
-          <h1>HR Overview</h1>
+          <h1>{t('hrOverview')}</h1>
         </div>
         <PeriodBar period={period} onSelect={setPeriod}
           customFrom={customFrom} customTo={customTo}
@@ -191,19 +191,19 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
         {kpiQuery.isPending ? <Loading/> : kpiQuery.isError ? <ErrorNotice error={kpiQuery.error} retry={() => kpiQuery.refetch()}/> : (
           <>
             <div className="admin-kpi-card admin-kpi-teal">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Active Employees</span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('activeEmployees')}</span></div>
               <div className="admin-kpi-value">{kpi?.activeEmployees ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-amber">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Inactive</span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('inactive')}</span></div>
               <div className="admin-kpi-value">{kpi?.inactiveEmployees ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-violet">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Salespersons</span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('salespeople')}</span></div>
               <div className="admin-kpi-value">{salespersonsQuery.data ?? '—'}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
           </>
         )}
@@ -213,7 +213,9 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
         {TABS.map(tab_ => (
           <button key={tab_} type="button"
             className={`admin-dept-tab${tab === tab_ ? ' active' : ''}`}
-            onClick={() => setTab(tab_)}>{tab_}</button>
+            onClick={() => setTab(tab_)}>
+            {tab_ === 'Directory' ? t('employeeDirectory') : tab_ === 'Attendance' ? t('attendance') : t('payrollTab')}
+          </button>
         ))}
       </div>
 
@@ -229,7 +231,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
             ))}
             <button type="button"
               className={`admin-period-btn${empFilter === '' ? ' active' : ''}`}
-              onClick={() => setEmpFilter('')}>All</button>
+              onClick={() => setEmpFilter('')}>{t('allTypes')}</button>
             <button type="button"
               className={`admin-period-btn${empFilter === 'full_time' ? ' active' : ''}`}
               onClick={() => setEmpFilter('full_time')}>{t('fullTime')}</button>
@@ -247,7 +249,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
               <div className="admin-dept-table-wrap">
                 <table className="admin-dept-table">
                   <thead>
-                    <tr><th>Name</th><th>Role</th><th>Staff Code</th><th>Phone</th><th>Territory</th><th>Status</th></tr>
+                    <tr><th>{t('name')}</th><th>{t('role')}</th><th>{t('staffCodeColumn')}</th><th>{t('phoneColumn')}</th><th>{t('territory')}</th><th>{t('status')}</th></tr>
                   </thead>
                   <tbody>
                     {filteredDirRows.map((r: Row) => (
@@ -276,7 +278,7 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
       {tab === 'Attendance' && (
         <div>
           <div className="admin-alert-banner admin-alert-warning" style={{ marginBottom: 12 }}>
-            <span>Attendance tracks salesperson field check-ins. It does not cover all employee roles.</span>
+            <span>{t('attendanceNote')}</span>
           </div>
           {attendanceQuery.isPending ? <Loading/> : attendanceQuery.isError ? (
             <div className="notice">Attendance data could not be loaded for this period.</div>

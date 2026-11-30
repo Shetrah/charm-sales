@@ -98,7 +98,7 @@ function safeRows(data: unknown): Row[] {
 }
 
 export default function AdminFinanceOverview({ scope, profile }: { scope: string; profile: Profile }) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const today = nairobiDate();
   const presets = useMemo(() => periodPresets(today), [today]);
   const defaultPeriod = presets.find(p => p.label === 'This Month') ?? presets[0];
@@ -215,7 +215,7 @@ export default function AdminFinanceOverview({ scope, profile }: { scope: string
       <div className="page-heading">
         <div>
           <span className="eyebrow">CHARM KENYA — FINANCE</span>
-          <h1>Finance Overview</h1>
+          <h1>{t('financeOverview')}</h1>
         </div>
         <PeriodBar
           period={period}
@@ -237,26 +237,26 @@ export default function AdminFinanceOverview({ scope, profile }: { scope: string
         ) : (
           <>
             <div className="admin-kpi-card admin-kpi-violet">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Operating Expenses</span><span className="admin-kpi-icon" /></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('operatingExpenses')}</span><span className="admin-kpi-icon" /></div>
               <div className="admin-kpi-value">{formatMoney(kpi?.operatingExpenses ?? '0.00', language)}</div>
               <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{period.label}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-teal">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Disbursed</span><span className="admin-kpi-icon" /></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('disbursedPeriod')}</span><span className="admin-kpi-icon" /></div>
               <div className="admin-kpi-value">{formatMoney(kpi?.disbursed ?? '0.00', language)}</div>
               <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{period.label}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-amber">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Requests Pending</span><span className="admin-kpi-icon" /></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('requestsPending')}</span><span className="admin-kpi-icon" /></div>
               <div className="admin-kpi-value">{kpi?.requestsPending ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-blue">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Customer Outstanding</span><span className="admin-kpi-icon" /></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('customerOutstanding')}</span><span className="admin-kpi-icon" /></div>
               <div className="admin-kpi-value">
                 {outstandingQuery.isPending ? '…' : formatMoney(outstanding?.customerOutstanding ?? '0.00', language)}
               </div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
           </>
         )}
@@ -264,14 +264,17 @@ export default function AdminFinanceOverview({ scope, profile }: { scope: string
 
       {/* Tabs */}
       <div className="admin-dept-tabs">
-        {TABS.map(t => (
+        {TABS.map(tabItem => (
           <button
-            key={t}
+            key={tabItem}
             type="button"
-            className={`admin-dept-tab${tab === t ? ' active' : ''}`}
-            onClick={() => setTab(t)}
+            className={`admin-dept-tab${tab === tabItem ? ' active' : ''}`}
+            onClick={() => setTab(tabItem)}
           >
-            {t}
+            {tabItem === 'Customer Accounts' ? t('customerAccounts')
+              : tabItem === 'Requests & Expenses' ? t('requestsExpenses')
+              : tabItem === 'Cashbook' ? t('cashbookTab')
+              : t('payrollTab')}
           </button>
         ))}
       </div>
@@ -295,10 +298,10 @@ export default function AdminFinanceOverview({ scope, profile }: { scope: string
                   <thead>
                     <tr>
                       <th>Client</th>
-                      <th>Opening Balance</th>
-                      <th>Period Debits</th>
-                      <th>Period Credits</th>
-                      <th>Closing Balance</th>
+                      <th>{t('openingBalance')}</th>
+                      <th>{t('periodDebits')}</th>
+                      <th>{t('periodCredits')}</th>
+                      <th>{t('closingBalance')}</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -22,10 +22,11 @@ const PAGE_SIZE = 20;
 // ─── Status badge ──────────────────────────────────────────────────────────
 
 function StatusBadge({ status }: { status: ApprovalItem['displayStatus'] }) {
+  const { t } = usePreferences();
   const labels: Record<ApprovalItem['displayStatus'], string> = {
-    pending: 'Pending',
-    approved: 'Approved',
-    rejected: 'Rejected',
+    pending: t('pending'),
+    approved: t('approved'),
+    rejected: t('rejected'),
     returned: 'Returned',
     completed: 'Completed',
     other: 'Other',
@@ -77,7 +78,7 @@ function DetailDialog({
   onClose: () => void;
   scope: string;
 }) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const qc = useQueryClient();
   const [action, setAction] = useState<'approve' | 'reject' | 'return' | null>(null);
   const [reason, setReason] = useState('');
@@ -117,15 +118,15 @@ function DetailDialog({
   }
 
   const rows: Array<[string, string]> = [
-    ['Reference', item.reference],
-    ['Type', item.requestType],
+    [t('requestReference'), item.reference],
+    [t('requestTypeLabel'), item.requestType],
     ['Department', item.department],
-    ['Requested by', item.requesterName],
-    ['Submitted', formatBusinessDateTime(item.submittedAt, language)],
-    ['Status', item.status],
-    ...(item.amountOrQty ? [['Amount / Qty', item.amountOrQty] as [string, string]] : []),
+    [t('requestedBy'), item.requesterName],
+    [t('submittedDate'), formatBusinessDateTime(item.submittedAt, language)],
+    [t('status'), item.status],
+    ...(item.amountOrQty ? [[t('amountOrQty'), item.amountOrQty] as [string, string]] : []),
     ...(item.clientName ? [['Client', item.clientName] as [string, string]] : []),
-    ...(item.notes ? [['Notes', item.notes] as [string, string]] : []),
+    ...(item.notes ? [[t('notes'), item.notes] as [string, string]] : []),
     ['Source table', item.sourceTable],
   ];
 
@@ -133,7 +134,7 @@ function DetailDialog({
     <Dialog title={item.reference} onClose={onClose}>
       {success ? (
         <div className="notice" role="status">
-          <CheckCircle2 size={15} /> {success}
+          <CheckCircle2 size={15} /> {t('approvalSuccess')}
         </div>
       ) : null}
       {error ? <ErrorNotice error={error} /> : null}
@@ -160,7 +161,7 @@ function DetailDialog({
                   disabled={busy}
                   onClick={() => setAction('approve')}
                 >
-                  <CheckCircle2 size={14} /> Approve
+                  <CheckCircle2 size={14} /> {t('approveAction')}
                 </DynamicButton>
               )}
               {item.canReject && (
@@ -168,7 +169,7 @@ function DetailDialog({
                   disabled={busy}
                   onClick={() => setAction('reject')}
                 >
-                  <XCircle size={14} /> Reject
+                  <XCircle size={14} /> {t('rejectAction')}
                 </DynamicButton>
               )}
               {item.canReturn && (
@@ -176,7 +177,7 @@ function DetailDialog({
                   disabled={busy}
                   onClick={() => setAction('return')}
                 >
-                  Return
+                  {t('returnAction')}
                 </DynamicButton>
               )}
             </>
@@ -188,7 +189,7 @@ function DetailDialog({
                     type="number"
                     min="0"
                     step="0.01"
-                    placeholder="Approved amount"
+                    placeholder={t('approvedAmount')}
                     value={amount}
                     onChange={e => setAmount(e.target.value)}
                   />
@@ -198,7 +199,7 @@ function DetailDialog({
                 <Field label="reason">
                   <textarea
                     rows={3}
-                    placeholder="Reason (required)"
+                    placeholder={t('approvalReason')}
                     value={reason}
                     onChange={e => setReason(e.target.value)}
                     style={{ width: '100%', minWidth: 240 }}
@@ -211,13 +212,13 @@ function DetailDialog({
                   disabled={busy}
                   onClick={handleExecute}
                 >
-                  {busy ? 'Processing…' : `Confirm ${action}`}
+                  {busy ? t('saving') : `Confirm ${action}`}
                 </DynamicButton>
                 <DynamicButton
                   disabled={busy}
                   onClick={() => { setAction(null); setReason(''); setAmount(''); setError(null); }}
                 >
-                  Cancel
+                  {t('cancel')}
                 </DynamicButton>
               </div>
             </>
@@ -237,7 +238,7 @@ export default function AdminApprovalCentre({
   scope: string;
   profile: Profile;
 }) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const today = nairobiDate();
   const presets = useMemo(() => periodPresets(today), [today]);
   const defaultPeriod = presets.find(p => p.label === 'This Month') ?? presets[0];
@@ -292,11 +293,11 @@ export default function AdminApprovalCentre({
       <div className="page-heading">
         <div>
           <span className="eyebrow">
-            <Link to="/admin">Executive Dashboard</Link>
+            <Link to="/admin">{t('executiveDashboard')}</Link>
             {' / '}
-            Approval Centre
+            {t('approvalCentre')}
           </span>
-          <h1><ShieldCheck size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />Approval Centre</h1>
+          <h1><ShieldCheck size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />{t('approvalCentre')}</h1>
           <p>Review and action pending approval requests across all departments.</p>
         </div>
         <PeriodBar
@@ -309,25 +310,25 @@ export default function AdminApprovalCentre({
       {/* KPI strip */}
       <div className="admin-kpi-strip">
         <div className="admin-kpi-card admin-kpi-violet">
-          <span className="admin-kpi-label">Total Pending</span>
+          <span className="admin-kpi-label">{t('totalPending')}</span>
           <strong className="admin-kpi-value">
             {countsQ.isError ? 'Unavailable' : countsQ.isPending ? '…' : (counts?.totalPending ?? 0)}
           </strong>
         </div>
         <div className="admin-kpi-card admin-kpi-teal">
-          <span className="admin-kpi-label">Finance Pending</span>
+          <span className="admin-kpi-label">{t('financePending')}</span>
           <strong className="admin-kpi-value">
             {countsQ.isError ? 'Unavailable' : countsQ.isPending ? '…' : (counts?.byDepartment.Finance ?? 0)}
           </strong>
         </div>
         <div className="admin-kpi-card admin-kpi-amber">
-          <span className="admin-kpi-label">Sales Pending</span>
+          <span className="admin-kpi-label">{t('salesPending')}</span>
           <strong className="admin-kpi-value">
             {countsQ.isError ? 'Unavailable' : countsQ.isPending ? '…' : (counts?.byDepartment.Sales ?? 0)}
           </strong>
         </div>
         <div className="admin-kpi-card admin-kpi-blue">
-          <span className="admin-kpi-label">HR Pending</span>
+          <span className="admin-kpi-label">{t('hrPending')}</span>
           <strong className="admin-kpi-value">
             {countsQ.isError ? 'Unavailable' : countsQ.isPending ? '…' : (counts?.byDepartment.HR ?? 0)}
           </strong>
@@ -377,14 +378,14 @@ export default function AdminApprovalCentre({
             <table className="admin-dept-table">
               <thead>
                 <tr>
-                  <th>Reference</th>
-                  <th>Type</th>
+                  <th>{t('requestReference')}</th>
+                  <th>{t('requestTypeLabel')}</th>
                   <th>Department</th>
-                  <th>Requested by</th>
-                  <th>Submitted</th>
-                  <th>Amount / Qty</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>{t('requestedBy')}</th>
+                  <th>{t('submittedDate')}</th>
+                  <th>{t('amountOrQty')}</th>
+                  <th>{t('status')}</th>
+                  <th>{t('actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -416,7 +417,7 @@ export default function AdminApprovalCentre({
                           onClick={() => setSelectedItem(item)}
                           style={{ fontSize: 11, padding: '4px 10px' }}
                         >
-                          Review
+                          {t('reviewAction')}
                           <ArrowUpRight size={12} />
                         </DynamicButton>
                       </td>
@@ -437,7 +438,7 @@ export default function AdminApprovalCentre({
                 Previous
               </DynamicButton>
               <span style={{ color: 'var(--cm-muted)' }}>
-                Page {page} of {totalPages} ({filtered.length} results)
+                {t('page')} {page} of {totalPages} ({filtered.length} results)
               </span>
               <DynamicButton
                 disabled={page >= totalPages}

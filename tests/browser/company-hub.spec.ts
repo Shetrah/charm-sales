@@ -1,11 +1,11 @@
 import {test,expect,type Page} from '@playwright/test';
 async function login(page:Page,email:string,password='test-password-123'){
- await page.goto('/');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('.sidebar-footer')).toBeVisible();
+ await page.goto('/');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('#app-sidebar')).toBeVisible();
 }
 async function logout(page:Page){
  if(await page.locator('.mobile-menu').isVisible()&&!await page.locator('.sidebar').evaluate(el=>el.classList.contains('open')))await page.locator('.mobile-menu').click();
  // Sign-out clears the session asynchronously; navigating first leaves the workspace mounted and the next login has no form.
- await page.locator('.sidebar-footer').getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByLabel('Email address')).toBeVisible();
+ await page.locator('#app-sidebar').getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByLabel('Email address')).toBeVisible();
 }
 test('each role reaches its portal and only Admin can choose every portal',async({page})=>{
  await login(page,'admin@test.invalid');await expect(page).toHaveURL(/\/admin$/);await expect(page.locator('.portal-grid a')).toHaveCount(4);
@@ -28,7 +28,7 @@ test('Admin adds staff with a temporary password and staff can change it',async(
  const context=await browser.newContext(),staff=await context.newPage();
  try{
   await login(staff,'new-finance@test.invalid','temporary-test-password');await expect(staff).toHaveURL(/\/finance$/);
-  await staff.locator('.sidebar-footer').getByRole('link',{name:'Account settings',exact:true}).click();await expect(staff.locator('main h1')).toHaveText('Update password');
+  await staff.locator('#app-sidebar').getByRole('link',{name:/Account settings|My profile/}).first().click();await expect(staff.locator('main h1')).toHaveText('Update password');
   await staff.locator('input[type=password]').fill('updated-test-password');await staff.getByRole('button',{name:'Update password',exact:true}).click();await expect(staff).toHaveURL(/\/finance$/);
   await logout(staff);await login(staff,'new-finance@test.invalid','updated-test-password');await expect(staff).toHaveURL(/\/finance$/);
  }finally{await context.close();}

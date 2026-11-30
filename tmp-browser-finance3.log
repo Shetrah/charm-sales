@@ -1,0 +1,257 @@
+
+Running 3 tests using 1 worker
+
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+  x  1 [desktop] › tests\browser\finance.spec.ts:5:1 › finance workspace is responsive, role-specific, translated and keeps the dashboard accessible (1.0m)
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+  x  2 [desktop] › tests\browser\finance.spec.ts:17:2 › desktop finance lifecycle › salesperson request, admin decision, finance partial payments, accountability, notifications and exports (2.0m)
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+[WebServer] Test bridge: /rest/v1/chat_participants invalid
+  x  3 [desktop] › tests\browser\finance.spec.ts:42:2 › desktop finance lifecycle › a staff advance without a verified payee disburses directly, then reconciles on import (2.5m)
+
+
+  1) [desktop] › tests\browser\finance.spec.ts:5:1 › finance workspace is responsive, role-specific, translated and keeps the dashboard accessible 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('.preferences').getByRole('button', { name: '浅色模式', exact: true })
+
+
+      11 |  await expect(page.getByRole('button',{name:'Request funds',exact:true})).toHaveCount(0);await expect(page.locator('.sidebar nav').getByText('Team',{exact:true})).toHaveCount(0);
+      12 |  await page.goto('/finance/accounts');await page.getByRole('button',{name:'Add payment account',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();expect(await page.getByRole('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    > 13 |  await page.locator('.preferences').getByRole('button',{name:'English / 简体中文',exact:true}).click();await expect(page.locator('main h1')).toHaveText('账户与收款人');await page.locator('.preferences').getByRole('button',{name:'浅色模式',exact:true}).click();await page.goto('/finance');await expect(page.locator('.finance-queue-grid')).toBeVisible();await page.screenshot({path:`tests/.artifacts/finance-${test.info().project.name}.png`,fullPage:true});
+         |                                                                                                                                                                                                                                               ^
+      14 | });
+      15 | test.describe('desktop finance lifecycle',()=>{
+      16 |  test.skip(({isMobile})=>isMobile,'Complete transaction flow covered on desktop; responsive views run on all sizes.');
+        at D:\WEBSITES\charm-sales\tests\browser\finance.spec.ts:13:239
+
+    Error Context: test-results\finance-finance-workspace--75d6e-ps-the-dashboard-accessible-desktop\error-context.md
+
+  2) [desktop] › tests\browser\finance.spec.ts:17:2 › desktop finance lifecycle › salesperson request, admin decision, finance partial payments, accountability, notifications and exports 
+
+    Test timeout of 120000ms exceeded.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for getByRole('button', { name: /Notifications/ })
+        - locator resolved to <button aria-label="Notifications (2)" class="dynamic-button relative min-w-0 max-w-full !whitespace-normal !break-words transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] border-[var(--cm-border)] bg-[var(--cm-surface)] text-[var(--cm-text)] hover:bg-[var(--cm-hover)] icon-button notification-button">…</button>
+      - attempting click action
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+        - waiting 20ms
+        2 × waiting for element to be visible, enabled and stable
+          - element is not stable
+        - retrying click action
+          - waiting 100ms
+        181 × waiting for element to be visible, enabled and stable
+            - element is not stable
+          - retrying click action
+            - waiting 500ms
+        - waiting for element to be visible, enabled and stable
+
+
+      27 |    await sales.route('**/rpc/finance_submit_request',async route=>{await route.fetch();await route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'genericError',code:'test_lost_response'})});},{times:1});
+      28 |    await sales.getByRole('button',{name:'Save',exact:true}).click();await expect(sales.getByRole('dialog').getByRole('alert')).toBeVisible();await sales.getByRole('button',{name:'Save',exact:true}).click();await expect(sales.getByRole('dialog')).toHaveCount(0);await expect(sales.locator('.desktop-records tbody tr').filter({hasText:'Delivery support 中文核销'})).toHaveCount(1);
+    > 29 |    await sales.evaluate(()=>{const original=AudioContext.prototype.createOscillator;(window as any).__financeSounds=0;AudioContext.prototype.createOscillator=function(){(window as any).__financeSounds++;return original.call(this);};});await sales.getByRole('button',{name:/Notifications/}).click();await sales.getByRole('button',{name:'Enable sound',exact:true}).click();await expect(sales.getByRole('button',{name:'Mute alerts',exact:true})).toBeVisible();await sales.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+         |                                                                                                                                                                                                                                                                                                   ^
+      30 |    await login(officer,'officer@test.invalid');await officer.goto('/finance/disbursements');await expect(officer.locator('.desktop-records tbody tr').filter({hasText:'Delivery support 中文核销'})).toHaveCount(0);
+      31 |    await login(admin,'admin@test.invalid');await admin.goto('/finance/requests');const adminRow=admin.locator('.desktop-records tbody tr').filter({hasText:'Delivery support 中文核销'});await adminRow.getByRole('button',{name:'View details',exact:true}).click();await admin.getByRole('button',{name:'Review',exact:true}).click();await admin.getByRole('button',{name:'Save',exact:true}).click();await expect(admin.getByRole('dialog').locator('.finance-detail-title')).toContainText('Approved');
+      32 |    const row=officer.locator('.desktop-records tbody tr').filter({hasText:'Delivery support 中文核销'});await expect(row).toBeVisible();await row.getByRole('button',{name:'View details',exact:true}).click();
+        at D:\WEBSITES\charm-sales\tests\browser\finance.spec.ts:29:291
+
+    Error Context: test-results\finance-desktop-finance-li-74edb-y-notifications-and-exports-desktop\error-context.md
+
+  3) [desktop] › tests\browser\finance.spec.ts:42:2 › desktop finance lifecycle › a staff advance without a verified payee disburses directly, then reconciles on import 
+
+    Test timeout of 150000ms exceeded.
+
+    Error: locator.click: Test ended.
+    Call log:
+      - waiting for locator('.desktop-records tbody tr').filter({ hasText: 'Advance without a verified payee' }).getByRole('button', { name: 'View details', exact: true })
+
+
+      72 |    await login(admin,'admin@test.invalid');await admin.goto('/finance/requests');
+      73 |    const approvedRow=admin.locator('.desktop-records tbody tr').filter({hasText:'Advance without a verified payee'});
+    > 74 |    await approvedRow.getByRole('button',{name:'View details',exact:true}).click();
+         |                                                                           ^
+      75 |    await admin.getByRole('button',{name:'Review',exact:true}).click();
+      76 |    await admin.getByRole('button',{name:'Save',exact:true}).click();
+      77 |    await expect(admin.getByRole('dialog').locator('.finance-detail-title')).toContainText('Approved');
+        at D:\WEBSITES\charm-sales\tests\browser\finance.spec.ts:74:75
+
+    Error Context: test-results\finance-desktop-finance-li-a1076-y-then-reconciles-on-import-desktop\error-context.md
+
+  3 failed
+    [desktop] › tests\browser\finance.spec.ts:5:1 › finance workspace is responsive, role-specific, translated and keeps the dashboard accessible 
+    [desktop] › tests\browser\finance.spec.ts:17:2 › desktop finance lifecycle › salesperson request, admin decision, finance partial payments, accountability, notifications and exports 
+    [desktop] › tests\browser\finance.spec.ts:42:2 › desktop finance lifecycle › a staff advance without a verified payee disburses directly, then reconciles on import 

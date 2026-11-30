@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, ChevronDown, ChevronUp, Clock3, MapPin, Plane, Plus, Receipt, Route, ShieldCheck, Trash2, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, Clock3, MapPin, Plane, Plus, Receipt, Route, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { Dialog, ErrorNotice, Field, Loading, Status } from './components';
 import { usePreferences } from './i18n';
 import { rpc, supabase } from './lib/supabase';
@@ -11,7 +11,7 @@ import { businessDateInput, businessDateTimeInput, businessInputToInstant, forma
 import { formatMoney } from './finance';
 import { DynamicButton } from './DynamicButton';
 
-const ALL_TABS = ['overview','itineraries','requests','approvals','history'] as const;
+const ALL_TABS = ['overview','itineraries','requests','tripTracking','history'] as const;
 type Tab = typeof ALL_TABS[number];
 const TRANSPORT = ['walk','public','boda','car','company_vehicle','air','other'];
 const ITEM_KINDS = ['transport','accommodation','other'];
@@ -34,29 +34,30 @@ type FieldData = {
  items: Row[];
  clients: Row[];
  users: Row[];
- policy: Row | null;
  actual: Map<string, number>;
 };
 
 export default function FieldTravel({scope,profile,initial='overview'}:{scope:string;profile:Profile;initial?:Tab}) {
  const {t,language}=usePreferences();const qc=useQueryClient();const admin=profile.role==='admin';
  const [params,setParams]=useSearchParams();
- const requested=params.get('tab') as Tab|null;
- const available:Tab[]=admin?[...ALL_TABS]:ALL_TABS.filter(value=>value!=='approvals');
+ const requestedParam=params.get('tab');
+ const requested:Tab|null=requestedParam==='approvals'?'requests':requestedParam==='plans'?'itineraries':(ALL_TABS as readonly string[]).includes(requestedParam??'')?requestedParam as Tab:null;
+ const available:Tab[]=[...ALL_TABS];
  const tab:Tab=requested&&available.includes(requested)?requested:available.includes(initial)?initial:'overview';
  const setTab=(next:Tab)=>setParams(next==='overview'?{}:{tab:next},{replace:true});
  const [selectedPlan,setSelectedPlan]=useState<number|null>(null);const [selectedRequest,setSelectedRequest]=useState<number|null>(null);
+ const [itinerarySearch,setItinerarySearch]=useState('');const [itinerarySalesperson,setItinerarySalesperson]=useState('');const [itineraryStatus,setItineraryStatus]=useState('');const [itineraryDate,setItineraryDate]=useState('');const [trackingStatus,setTrackingStatus]=useState('');const [requestFilter,setRequestFilter]=useState('');
  const [editor,setEditor]=useState<{kind:'itinerary';id:number|null}|{kind:'request';id:number|null}|null>(null);
  const [decision,setDecision]=useState<{id:number;action:string}|null>(null);
  const [busy,setBusy]=useState(false);const [error,setError]=useState<unknown>();const [notice,setNotice]=useState('');
 
- const plans=useQuery({queryKey:[scope,'field','plans'],queryFn:async()=>{const {data,error}=await supabase!.from('plans').select('*').order('date',{ascending:false}).order('id',{ascending:false}).limit(400);if(error)throw databaseError(error);return data as Row[];}});
- const stops=useQuery({queryKey:[scope,'field','stops'],queryFn:async()=>{const {data,error}=await supabase!.from('plan_stops').select('*').order('plan_id').order('sequence').limit(1500);if(error)throw databaseError(error);return data as Row[];}});
+ const plans=useQuery({queryKey:[scope,'field','plans'],refetchInterval:30000,queryFn:async()=>{const {data,error}=await supabase!.from('plans').select('*').order('date',{ascending:false}).order('id',{ascending:false}).limit(1000);if(error)throw databaseError(error);return data as Row[];}});
+ const stops=useQuery({queryKey:[scope,'field','stops'],refetchInterval:30000,queryFn:async()=>{const {data,error}=await supabase!.from('plan_stops').select('*').order('plan_id').order('sequence').limit(3000);if(error)throw databaseError(error);return data as Row[];}});
+ const visits=useQuery({queryKey:[scope,'field','itinerary-visits'],enabled:tab==='itineraries'||tab==='tripTracking',refetchInterval:30000,queryFn:async()=>{const {data,error}=await supabase!.from('visits').select('id,salesperson_id,client_id,check_in_at,check_out_at,latitude,longitude,accuracy_m,outcome,notes,follow_up_date').order('check_in_at',{ascending:false}).limit(1000);if(error)throw databaseError(error);return (data??[]) as Row[];}});
  const requests=useQuery({queryKey:[scope,'field','requests'],queryFn:async()=>{const {data,error}=await supabase!.from('expenses').select('*').order('id',{ascending:false}).limit(400);if(error)throw databaseError(error);return data as Row[];}});
  const items=useQuery({queryKey:[scope,'field','items'],queryFn:async()=>{const {data,error}=await supabase!.from('travel_request_items').select('*').order('request_id').order('id').limit(1500);if(error)throw databaseError(error);return data as Row[];}});
  const clients=useQuery({queryKey:[scope,'field','clients'],queryFn:async()=>{const {data,error}=await supabase!.from('clients').select('id,name,salesperson_id').order('name').limit(500);if(error)throw databaseError(error);return data as Row[];}});
- const users=useQuery({queryKey:[scope,'field','users'],queryFn:async()=>{const {data,error}=await supabase!.from('users').select('id,name,role').order('name').limit(200);if(error)throw databaseError(error);return data as Row[];}});
- const policy=useQuery({queryKey:[scope,'field','policy'],queryFn:async()=>{const {data,error}=await supabase!.from('travel_policy').select('*').limit(1);if(error)throw databaseError(error);return (data?.[0] as Row|undefined)??null;}});
+ const users=useQuery({queryKey:[scope,'field','users',admin?'admin-directory':'own-workspace'],queryFn:async()=>{if(!supabase)throw new Error('configuration');if(admin){const {data,error}=await supabase.from('team_directory').select('id,name,role,active,staff_code,email').order('name').limit(1000);if(error)throw databaseError(error);return (data??[]) as Row[];}const {data,error}=await supabase.from('users').select('id,name,role').order('name').limit(1000);if(error)throw databaseError(error);return (data??[]) as Row[];}});
  const finance=useQuery({queryKey:[scope,'field','finance'],enabled:admin,retry:false,queryFn:async()=>{
   const [funding,payments]=await Promise.all([supabase!.from('finance_requests').select('id,source_expense_id'),supabase!.from('finance_disbursements').select('request_id,amount')]);
   if(funding.error)throw databaseError(funding.error);if(payments.error)throw databaseError(payments.error);
@@ -66,9 +67,9 @@ export default function FieldTravel({scope,profile,initial='overview'}:{scope:st
   return totals;
  }});
 
- const loading=[plans,stops,requests,items,clients,users,policy].find(query=>query.isPending);
- const failure=[plans,stops,requests,items,clients,users,policy].find(query=>query.isError);
- const data:FieldData={scope,profile,admin,plans:plans.data??[],stops:stops.data??[],requests:requests.data??[],items:items.data??[],clients:clients.data??[],users:users.data??[],policy:policy.data??null,actual:finance.data??new Map()};
+ const loading=[plans,stops,requests,items,clients,users].find(query=>query.isPending);
+ const failure=[plans,stops,requests,items,clients,users].find(query=>query.isError);
+ const data:FieldData={scope,profile,admin,plans:plans.data??[],stops:stops.data??[],requests:requests.data??[],items:items.data??[],clients:clients.data??[],users:users.data??[],actual:finance.data??new Map()};
  const {planById,requestById,clientById,userById,itemsByRequest}=useMemo(()=>{
   const planById=new Map<string,Row>(data.plans.map(row=>[String(row.id),row]));
   const requestById=new Map<string,Row>(data.requests.map(row=>[String(row.id),row]));
@@ -78,7 +79,35 @@ export default function FieldTravel({scope,profile,initial='overview'}:{scope:st
   return {planById,requestById,clientById,userById,itemsByRequest};
  },[data.plans,data.requests,data.clients,data.users,data.items]);
 
+ const visitsById=new Map((visits.data??[]).map(visit=>[String(visit.id),visit]));
+ const itineraryRows=data.plans.filter(plan=>{
+  if(itinerarySalesperson&&String(plan.salesperson_id)!==itinerarySalesperson)return false;
+  if(tab==='itineraries'&&itineraryStatus&&plan.status!==itineraryStatus)return false;
+  if(itineraryDate&&plan.date!==itineraryDate)return false;
+  const owner=userById.get(String(plan.salesperson_id));
+  const needle=itinerarySearch.trim().toLowerCase();
+  return !needle||[owner?.name,owner?.staff_code,owner?.email,plan.title,plan.start_location].some(value=>String(value??'').toLowerCase().includes(needle));
+ });
+
  const stopsByPlan=useMemo(()=>{const map=new Map<string,Row[]>();for(const stop of data.stops){const key=String(stop.plan_id);map.set(key,[...(map.get(key)??[]),stop]);}return map;},[data.stops]);
+ const stopByVisitId=new Map(data.stops.filter(stop=>stop.visit_id!=null).map(stop=>[String(stop.visit_id),stop]));
+ const visitRows=(visits.data??[]).filter(visit=>{
+  if(itinerarySalesperson&&String(visit.salesperson_id)!==itinerarySalesperson)return false;
+  if(itineraryDate&&String(visit.check_in_at??'').slice(0,10)!==itineraryDate)return false;
+  if(trackingStatus==='checked_out'&&!visit.check_out_at)return false;
+  if(trackingStatus==='in_progress'&&visit.check_out_at)return false;
+  const needle=itinerarySearch.trim().toLowerCase();
+  return !needle||[userById.get(String(visit.salesperson_id))?.name,userById.get(String(visit.salesperson_id))?.staff_code,clientById.get(String(visit.client_id))?.name,visit.outcome].some(value=>String(value??'').toLowerCase().includes(needle));
+ });
+ const mappedVisitRows=visitRows.filter(visit=>Number.isFinite(Number(visit.latitude))&&Number.isFinite(Number(visit.longitude))&&visit.latitude!=null&&visit.longitude!=null);
+ const trackingMapCenter=mappedVisitRows[0];
+ const trackingBounds=mappedVisitRows.reduce((bounds,visit)=>({west:Math.min(bounds.west,Number(visit.longitude)),south:Math.min(bounds.south,Number(visit.latitude)),east:Math.max(bounds.east,Number(visit.longitude)),north:Math.max(bounds.north,Number(visit.latitude))}),trackingMapCenter?{west:Number(trackingMapCenter.longitude),south:Number(trackingMapCenter.latitude),east:Number(trackingMapCenter.longitude),north:Number(trackingMapCenter.latitude)}:{west:0,south:0,east:0,north:0});
+ const trackingMapPadding=.01;
+ const trackingMapBox=trackingMapCenter?`${trackingBounds.west-trackingMapPadding},${trackingBounds.south-trackingMapPadding},${trackingBounds.east+trackingMapPadding},${trackingBounds.north+trackingMapPadding}`:null;
+ const trackingMapMarkers=mappedVisitRows.slice(0,50).map(visit=>`marker=${Number(visit.latitude)},${Number(visit.longitude)}`).join('&');
+ const trackingMapHref=trackingMapCenter?`https://www.openstreetmap.org/?mlat=${Number(trackingMapCenter.latitude)}&mlon=${Number(trackingMapCenter.longitude)}#map=12/${Number(trackingMapCenter.latitude)}/${Number(trackingMapCenter.longitude)}`:'#';
+ const linkedTrackedVisits=visitRows.filter(visit=>stopByVisitId.has(String(visit.id))).length;
+ const activeTrackedVisits=visitRows.filter(visit=>!visit.check_out_at).length;
  const plansByRequest=useMemo(()=>{const map=new Map<string,Row[]>();for(const plan of data.plans){if(plan.travel_request_id==null)continue;const key=String(plan.travel_request_id);map.set(key,[...(map.get(key)??[]),plan]);}return map;},[data.plans]);
 
  const refresh=async(message:string)=>{setEditor(null);setDecision(null);await qc.invalidateQueries({queryKey:[scope,'field']});setNotice(t(message));setTimeout(()=>setNotice(''),4500);};
@@ -99,13 +128,22 @@ export default function FieldTravel({scope,profile,initial='overview'}:{scope:st
  const actualTotal=[...data.actual.values()].reduce((sum,value)=>sum+value,0);
  const recent=[...data.plans.map(row=>({kind:'itinerary' as const,row})),...data.requests.map(row=>({kind:'request' as const,row}))].sort((a,b)=>new Date(b.row.updated_at??b.row.created_at).getTime()-new Date(a.row.updated_at??a.row.created_at).getTime()).slice(0,8);
 
- const heading:Record<Tab,string>={overview:'field',itineraries:'plans',requests:'expenses',approvals:'fieldApprovals',history:'fieldHistory'};
- const intro:Record<Tab,string>={overview:'overviewIntro',itineraries:'itinerariesIntro',requests:'requestsIntro',approvals:'approvalsIntro',history:'historyIntro'};
+ const heading:Record<Tab,string>={overview:'field',itineraries:'itinerary',requests:'expenses',tripTracking:'tripTracking',history:'fieldHistory'};
+ const intro:Record<Tab,string>={overview:'overviewIntro',itineraries:'plansIntro',requests:'requestsIntro',tripTracking:'tripTrackingIntro',history:'historyIntro'};
+ const requestRows=data.requests.filter(request=>!requestFilter||request.status===requestFilter||(requestFilter==='needs_review'&&(PENDING_REQUEST.includes(request.status)||request.status==='finance_review')));
+ const adminFieldFilters=(mode:'itineraries'|'tripTracking')=>admin&&<div className="itinerary-tracking-toolbar">
+  <label className="itinerary-tracking-search"><Search size={17}/><input value={itinerarySearch} onChange={event=>setItinerarySearch(event.target.value)} placeholder={t('searchSalespeople')} aria-label={t('searchSalespeople')}/></label>
+  <select value={itinerarySalesperson} onChange={event=>setItinerarySalesperson(event.target.value)} aria-label={t('filterBySalesperson')}><option value="">{t('allSalespeople')}</option>{data.users.filter(person=>person.role==='salesperson').map(person=><option key={person.id} value={person.id}>{person.name}{person.active===false?` · ${t('inactive')}`:''}</option>)}</select>
+  {mode==='itineraries'&&<select value={itineraryStatus} onChange={event=>setItineraryStatus(event.target.value)} aria-label={t('filterByPlanStatus')}><option value="">{t('allPlanStatuses')}</option>{['draft','planned','in_progress','partially_completed','completed','cancelled'].map(value=><option key={value} value={value}>{t(value)}</option>)}</select>}
+  {mode==='tripTracking'&&<select value={trackingStatus} onChange={event=>setTrackingStatus(event.target.value)} aria-label={t('filterByVisitStatus')}><option value="">{t('allVisitStatuses')}</option><option value="in_progress">{t('visitInProgress')}</option><option value="checked_out">{t('visitCheckedOut')}</option></select>}
+  <label className="itinerary-tracking-date"><span>{t('date')}</span><input type="date" value={itineraryDate} onChange={event=>setItineraryDate(event.target.value)}/></label>
+  {(itinerarySearch||itinerarySalesperson||itineraryStatus||itineraryDate||trackingStatus)&&<DynamicButton type="button" className="text-button" onClick={()=>{setItinerarySearch('');setItinerarySalesperson('');setItineraryStatus('');setTrackingStatus('');setItineraryDate('');}}>{t('clearFilters')}</DynamicButton>}
+ </div>;
  return <main className="content field-travel">
   <div className="page-heading"><div><span className="eyebrow">CHARM KENYA · {t('businessTimeZone')}</span><h1>{t(heading[tab])}</h1><p>{t(intro[tab])}</p></div>{tab==='itineraries'&&<DynamicButton className="primary" onClick={()=>setEditor({kind:'itinerary',id:null})}><Plus size={18}/>{t('newItinerary')}</DynamicButton>}{tab==='requests'&&<DynamicButton className="primary" onClick={()=>setEditor({kind:'request',id:null})}><Plus size={18}/>{t('newTravelRequest')}</DynamicButton>}</div>
-  <nav className="field-tabs" role="tablist" aria-label={t('field')}>
-   {available.map(value=><DynamicButton type="button" role="tab" aria-selected={tab===value} key={value} className={tab===value?'active':''} onClick={()=>setTab(value)}>{value==='overview'?<MapPin size={16}/>:value==='itineraries'?<Route size={16}/>:value==='requests'?<Receipt size={16}/>:value==='approvals'?<ShieldCheck size={16}/>:<Clock3 size={16}/>}<span>{t(value==='overview'?'fieldOverview':value==='itineraries'?'fieldItineraries':value==='requests'?'fieldRequests':value==='approvals'?'fieldApprovals':'fieldHistory')}</span>{value==='approvals'&&pending.length>0&&<em>{pending.length}</em>}</DynamicButton>)}
-  </nav>
+   {!admin&&<nav className="field-tabs" role="tablist" aria-label={t('field')}>
+   {available.map(value=><DynamicButton type="button" role="tab" aria-selected={tab===value} key={value} className={tab===value?'active':''} onClick={()=>setTab(value)}>{value==='overview'?<MapPin size={16}/>:value==='itineraries'?<Route size={16}/>:value==='requests'?<Receipt size={16}/>:value==='tripTracking'?<MapPin size={16}/>:<Clock3 size={16}/>}<span>{t(value==='overview'?'fieldOverview':value==='itineraries'?'fieldItineraries':value==='requests'?'fieldRequests':value==='tripTracking'?'tripTracking':'fieldHistory')}</span>{value==='requests'&&admin&&pending.length>0&&<em>{pending.length}</em>}</DynamicButton>)}
+   </nav>}
   <p className="field-timezone"><Clock3 size={14}/>{t('timeZoneNote')}</p>
   {!!notice&&<div className="notice" role="status">{notice}</div>}{!!error&&<ErrorNotice error={error} retry={()=>setError(undefined)}/>}
   {loading?<Loading/>:failure?<ErrorNotice error={failure.error} retry={()=>{loadingQuery(failure);}}/>:<>
@@ -113,7 +151,7 @@ export default function FieldTravel({scope,profile,initial='overview'}:{scope:st
     <div className="field-cards">
      <DynamicButton type="button" className="card field-card" onClick={()=>setTab('itineraries')}><span className="eyebrow">{t('todayPlanned')}</span><strong>{todayStops.length}</strong><small>{todayPlans.length} {t('fieldItineraries').toLowerCase()} · {today}</small><MapPin size={19}/></DynamicButton>
      <DynamicButton type="button" className="card field-card" onClick={()=>setTab('history')}><span className="eyebrow">{t('completedVisits')}</span><strong>{completedStops}/{plannedStops}</strong><small>{t('completionRate')}: {plannedStops?Math.round(completedStops/plannedStops*100):0}%</small><CheckCircle2 size={19}/></DynamicButton>
-     <DynamicButton type="button" className="card field-card" onClick={()=>setTab(admin?'approvals':'requests')}><span className="eyebrow">{t('pendingApprovals')}</span><strong>{pending.length}</strong><small>{data.requests.filter(row=>row.status==='finance_review').length} {t('awaitingFinance')}</small><ShieldCheck size={19}/></DynamicButton>
+     <DynamicButton type="button" className="card field-card" onClick={()=>{setRequestFilter('needs_review');setTab('requests');}}><span className="eyebrow">{t('pendingApprovals')}</span><strong>{pending.length}</strong><small>{data.requests.filter(row=>row.status==='finance_review').length} {t('awaitingFinance')}</small><ShieldCheck size={19}/></DynamicButton>
      <DynamicButton type="button" className="card field-card" onClick={()=>setTab('requests')}><span className="eyebrow">{t('approvedUpcoming')}</span><strong>{approvedTrips.length}</strong><small>{t('estimatedCost')}: {formatMoney(approvedTotal,language)}</small><Plane size={19}/></DynamicButton>
     </div>
     {returned.length>0&&<div className="notice field-action-note"><strong>{t('returnedNeedingAction')}</strong><span>{returned.slice(0,3).map(row=>`#${row.id} ${row.destination??''}`).join(' · ')}</span><DynamicButton type="button" className="text-button" onClick={()=>setTab('requests')}>{t('openRequest')}</DynamicButton></div>}
@@ -122,32 +160,39 @@ export default function FieldTravel({scope,profile,initial='overview'}:{scope:st
      <section className="card field-list-card"><header><h2>{t('recentActivity')}</h2><span className="small-label">{t('businessTimeZone')}</span></header>{recent.length===0?<p className="field-empty">{t('noActivity')}</p>:<div className="field-rows">{recent.map(entry=><DynamicButton type="button" className="field-row" key={`${entry.kind}-${entry.row.id}`} onClick={()=>entry.kind==='itinerary'?setSelectedPlan(Number(entry.row.id)):setSelectedRequest(Number(entry.row.id))}><div><strong>{entry.kind==='itinerary'?entry.row.title||`#${entry.row.id}`:entry.row.purpose||`#${entry.row.id}`}</strong><span>{entry.kind==='itinerary'?`${t('fieldItineraries')} · ${dateOnly(entry.row.date,language)}`:`${t('travelRequest')} · ${entry.row.origin??''} → ${entry.row.destination??''}`} · {dateTime(entry.row.updated_at??entry.row.created_at,language)}</span></div><Status value={entry.row.status}/></DynamicButton>)}</div>}</section>
     </div>
     <section className="card field-list-card"><header><h2>{t('estimatedVsActual')}</h2><span className="small-label">{t('businessTimeZone')}</span></header><div className="field-money"><div><span>{t('estimatedCost')}</span><strong>{formatMoney(estimatedTotal,language)}</strong></div><div><span>{t('approvedCost')}</span><strong>{formatMoney(approvedTotal,language)}</strong></div>{admin&&<div><span>{t('actualCost')}</span><strong>{formatMoney(actualTotal,language)}</strong></div>}</div><p className="field-note">{t('actualCostHint')}</p></section>
-   </section>}
+     </section>}
 
    {tab==='itineraries'&&<section className="card field-list-card">
-    {data.plans.length===0?<div className="state"><Route size={34}/><h3>{t('noItineraries')}</h3><p>{t('itinerariesIntro')}</p><DynamicButton className="primary" onClick={()=>setEditor({kind:'itinerary',id:null})}>{t('newItinerary')}</DynamicButton></div>:<div className="field-records">{data.plans.map(plan=>{const stopsFor=(stopsByPlan.get(String(plan.id))??[]).filter(stop=>stop.status!=='cancelled');const done=stopsFor.filter(stop=>stop.visit_id!=null).length;const request=plan.travel_request_id?requestById.get(String(plan.travel_request_id)):undefined;const owner=userById.get(String(plan.salesperson_id))?.name??`#${plan.salesperson_id}`;return <article className="field-record" key={plan.id}>
+    {adminFieldFilters('itineraries')}
+    {visits.isError&&admin&&<ErrorNotice error={visits.error} retry={()=>void visits.refetch()}/>}
+    {itineraryRows.length===0?<div className="state"><Route size={34}/><h3>{t('noItineraries')}</h3><p>{data.plans.length===0?t('itinerariesIntro'):t('noPlansMatchFilters')}</p>{data.plans.length===0&&<DynamicButton className="primary" onClick={()=>setEditor({kind:'itinerary',id:null})}>{t('newItinerary')}</DynamicButton>}</div>:<div className="field-records">{itineraryRows.map(plan=>{const stopsFor=(stopsByPlan.get(String(plan.id))??[]).filter(stop=>stop.status!=='cancelled');const done=stopsFor.filter(stop=>stop.visit_id!=null).length;const request=plan.travel_request_id?requestById.get(String(plan.travel_request_id)):undefined;const owner=userById.get(String(plan.salesperson_id))?.name??`#${plan.salesperson_id}`;return <article className="field-record itinerary-tracking-record" key={plan.id}>
      <header><div><span className="eyebrow">{dateOnly(plan.date,language)} · {owner}</span><h3>{plan.title||`${t('itineraryTitle')} #${plan.id}`}</h3></div><Status value={plan.status}/></header>
      <div className="field-meta"><span><MapPin size={14}/>{plan.start_location||t('notSpecified')}</span><span><Route size={14}/>{TRANSPORT.includes(plan.transport_mode)?t(plan.transport_mode):t('notSpecified')}</span><span><Clock3 size={14}/>{plan.expected_duration_minutes?`${plan.expected_duration_minutes} min`:t('notSpecified')}</span></div>
      <div className="field-progress"><span>{t('plannedVisits')} <strong>{stopsFor.length}</strong></span><span>{t('completedVisits')} <strong>{done}</strong></span><span>{t('outstandingVisits')} <strong>{stopsFor.length-done}</strong></span><span>{t('linkedTravelRequest')} <strong>{request?`#${request.id} · ${t(request.status)}`:'—'}</strong></span></div>
+      <div className="itinerary-stop-list"><h4>{t('plannedAndCompletedVisits')}</h4>{stopsFor.length===0?<p className="field-empty">{t('noPlannedVisits')}</p>:stopsFor.map((stop,index)=>{const client=clientById.get(String(stop.client_id));const visit=stop.visit_id?visitsById.get(String(stop.visit_id)):undefined;return <div className="itinerary-stop-row" key={stop.id}><span className="itinerary-stop-number">{index+1}</span><div className="itinerary-stop-main"><strong>{client?.name??`${t('customer')} #${stop.client_id}`}</strong><small>{stop.objective||stop.notes||t('noVisitNotes')}</small></div><div className="itinerary-stop-actual">{visit?<><strong>{dateTime(visit.check_in_at,language)}</strong><small>{visit.check_out_at?`${t('visitCheckedOut')} · ${dateTime(visit.check_out_at,language)}`:t('visitInProgress')}{visit.outcome?` · ${t(visit.outcome)}`:''}</small></>:<small>{stop.appointment_at?dateTime(stop.appointment_at,language):t('visitNotStarted')}</small>}</div><Status value={visit?'completed':stop.status}/></div>;})}</div>
      <div className="field-record-actions"><DynamicButton type="button" onClick={()=>setSelectedPlan(Number(plan.id))}>{t('openItinerary')}</DynamicButton>{(OPEN_PLAN.includes(plan.status)&&(admin||plan.salesperson_id===profile.id))&&<DynamicButton type="button" onClick={()=>setEditor({kind:'itinerary',id:Number(plan.id)})}>{t('editItinerary')}</DynamicButton>}{request&&<DynamicButton type="button" onClick={()=>setSelectedRequest(Number(request.id))}>{t('openRequest')}</DynamicButton>}</div>
-    </article>;})}</div>}
+     </article>;})}</div>}
+    </section>}
+
+   {tab==='tripTracking'&&<section className="card field-list-card">
+    {adminFieldFilters('tripTracking')}
+    <div className="trip-tracking-summary"><article><span>{t('trackedVisitCount')}</span><strong>{visitRows.length}</strong></article><article><span>{t('mappedVisits')}</span><strong>{mappedVisitRows.length}</strong></article><article><span>{t('linkedToPlanCount')}</span><strong>{linkedTrackedVisits}</strong></article><article><span>{t('activeVisitCount')}</span><strong>{activeTrackedVisits}</strong></article></div>
+    {trackingMapBox?<section className="card visits-map-workspace"><div className="visits-map-heading"><div><span className="eyebrow">{t('tripTracking')}</span><h2>{t('visitLocationsMap')}</h2><p>{t('mapShowsPlanLink')}</p></div><span className="visits-map-count"><MapPin size={16}/>{mappedVisitRows.length} {t('mappedVisits')}</span></div><div className="visits-map-layout"><div className="visits-map-canvas"><iframe title={t('visitLocationsMap')} loading="lazy" referrerPolicy="no-referrer" src={`https://www.openstreetmap.org/export/embed.html?bbox=${trackingMapBox}&layer=mapnik&${trackingMapMarkers}`}/><a className="visits-map-expand" href={trackingMapHref} target="_blank" rel="noreferrer">{t('openFullMap')}</a><span className="visits-map-caption"><MapPin size={14}/>{t('mapVisitLocations')}</span></div><div className="visits-map-visit-list"><div className="visits-map-list-head"><strong>{t('mappedVisits')}</strong><small>{mappedVisitRows.length}</small></div>{mappedVisitRows.slice(0,12).map((visit,index)=>{const stop=stopByVisitId.get(String(visit.id));const plan=stop?planById.get(String(stop.plan_id)):undefined;return <div className="visits-map-visit" key={visit.id}><span className={`visits-map-pin pin-${index%5}`}><MapPin size={15}/></span><span className="visits-map-visit-copy"><strong>{clientById.get(String(visit.client_id))?.name??`${t('customer')} #${visit.client_id}`}</strong><small>{userById.get(String(visit.salesperson_id))?.name??`#${visit.salesperson_id}`} · {dateTime(visit.check_in_at,language)}</small><small>{plan&&stop?`${t('fieldPlans')}: ${plan.title||`#${plan.id}`} · ${t('stopNumber')} ${stop.sequence}`:t('visitsOutsideWorkPlans')}</small></span></div>;})}</div></div></section>:<section className="card visits-map-workspace"><div className="visits-map-heading"><div><span className="eyebrow">{t('tripTracking')}</span><h2>{t('visitLocationsMap')}</h2><p>{t('noMappedVisitsHint')}</p></div></div><div className="visits-map-layout"><div className="visits-map-canvas"><div className="visits-map-empty"><MapPin size={34}/><strong>{t('noMappedVisits')}</strong><span>{t('noMappedVisitsHint')}</span></div></div><div className="visits-map-visit-list"><div className="visits-map-list-head"><strong>{t('linkedToPlanCount')}</strong><small>{linkedTrackedVisits}</small></div><p className="visits-map-list-empty">{t('mapShowsPlanLink')}</p></div></div></section>}
+    {visits.isPending?<Loading/>:visits.isError?<ErrorNotice error={visits.error} retry={()=>void visits.refetch()}/>:visitRows.length===0?<div className="state"><MapPin size={32}/><h3>{t('noVisitsForFilters')}</h3><p>{t('tripTrackingIntro')}</p></div>:<div className="trip-tracking-list">{visitRows.map((visit,index)=>{const stop=stopByVisitId.get(String(visit.id));const plan=stop?planById.get(String(stop.plan_id)):undefined;const owner=userById.get(String(visit.salesperson_id))?.name??`#${visit.salesperson_id}`;const client=clientById.get(String(visit.client_id));return <article className="trip-tracking-row" key={visit.id}><span className="itinerary-stop-number">{index+1}</span><div className="trip-tracking-main"><strong>{client?.name??`${t('customer')} #${visit.client_id}`}</strong><small>{owner} · {dateTime(visit.check_in_at,language)}</small></div><div className="trip-tracking-plan">{plan&&stop?<><strong>{plan.title||`${t('fieldPlans')} #${plan.id}`}</strong><small>{dateOnly(plan.date,language)} · {t('stopNumber')} {stop.sequence}</small></>:<><strong>{t('visitsOutsideWorkPlans')}</strong><small>{t('noMatchingPlannedStop')}</small></>}</div><div className="trip-tracking-times"><strong>{visit.check_out_at?t('visitCheckedOut'):t('visitInProgress')}</strong><small>{visit.check_out_at?dateTime(visit.check_out_at,language):t('visitNotStarted')}</small></div><span className="trip-tracking-outcome">{visit.outcome?t(visit.outcome):'—'}</span></article>;})}</div>}
    </section>}
 
-   {tab==='requests'&&<section className="card field-list-card">
-    {data.requests.length===0?<div className="state"><Receipt size={34}/><h3>{t('noRequests')}</h3><p>{t('requestsIntro')}</p><DynamicButton className="primary" onClick={()=>setEditor({kind:'request',id:null})}>{t('newTravelRequest')}</DynamicButton></div>:<div className="field-records">{data.requests.map(request=>{const lines=itemsByRequest.get(String(request.id))??[];const linked=plansByRequest.get(String(request.id))??[];const owner=userById.get(String(request.salesperson_id))?.name??`#${request.salesperson_id}`;const editable=['draft','returned','pending'].includes(request.status)&&(admin||request.salesperson_id===profile.id);return <article className="field-record" key={request.id}>
+   {tab==='requests'&&<>
+    <section className="card field-list-card"><header><h2>{t('fieldRequests')}</h2><select value={requestFilter} onChange={event=>setRequestFilter(event.target.value)} aria-label={t('filterRequests')}><option value="">{t('allTravelRequests')}</option><option value="needs_review">{t('pendingApprovals')}</option>{['draft','pending','finance_review','approved','returned','rejected','in_progress','completed','cancelled'].map(value=><option key={value} value={value}>{t(value)}</option>)}</select></header>
+    {requestRows.length===0?<div className="state"><Receipt size={34}/><h3>{data.requests.length===0?t('noRequests'):t('noRequestsForFilter')}</h3><p>{t('requestsIntro')}</p>{data.requests.length===0&&<DynamicButton className="primary" onClick={()=>setEditor({kind:'request',id:null})}>{t('newTravelRequest')}</DynamicButton>}</div>:<div className="field-records">{requestRows.map(request=>{const lines=itemsByRequest.get(String(request.id))??[];const linked=plansByRequest.get(String(request.id))??[];const owner=userById.get(String(request.salesperson_id))?.name??`#${request.salesperson_id}`;const editable=['draft','returned','pending'].includes(request.status)&&(admin||request.salesperson_id===profile.id);return <article className="field-record" key={request.id}>
      <header><div><span className="eyebrow">#{request.id} · {owner} · {dateOnly(request.date,language)}</span><h3>{request.purpose||t('travelRequest')}</h3></div><Status value={request.status}/></header>
      <div className="field-route"><strong>{request.origin||'—'}</strong><span>→</span><strong>{request.destination||'—'}</strong></div>
      <div className="field-meta"><span><Clock3 size={14}/>{dateTime(request.depart_at,language)}</span><span><Clock3 size={14}/>{dateTime(request.return_at,language)}</span>{request.advance_required&&<span><Receipt size={14}/>{t('advanceRequired')}</span>}</div>
      <div className="field-progress"><span>{t('totalEstimated')} <strong>{formatMoney(request.total_estimated,language)}</strong></span><span>{t('requestItems')} <strong>{lines.length}</strong></span><span>{t('linkedItineraries')} <strong>{linked.length}</strong></span></div>
      {request.decision_reason&&<p className="field-rejection">{t('decisionReason')}: {request.decision_reason}</p>}
-     <div className="field-record-actions"><DynamicButton type="button" onClick={()=>setSelectedRequest(Number(request.id))}>{t('openRequest')}</DynamicButton>{editable&&<DynamicButton type="button" onClick={()=>setEditor({kind:'request',id:Number(request.id)})}>{t('editTravelRequest')}</DynamicButton>}{editable&&request.status!=='pending'&&<DynamicButton type="button" disabled={busy} onClick={()=>run(()=>rpc('submit_travel_request',{p_id:request.id}),'requestSubmitted')}>{t('submitRequest')}</DynamicButton>}{admin&&(PENDING_REQUEST.includes(request.status)||request.status==='finance_review')&&<DynamicButton type="button" className="primary" onClick={()=>setDecision({id:Number(request.id),action:request.status==='finance_review'?'finance-approve':'approve'})}>{t('fieldApprovals')}</DynamicButton>}</div>
+     <div className="field-record-actions"><DynamicButton type="button" onClick={()=>setSelectedRequest(Number(request.id))}>{t('openRequest')}</DynamicButton>{editable&&<DynamicButton type="button" onClick={()=>setEditor({kind:'request',id:Number(request.id)})}>{t('editTravelRequest')}</DynamicButton>}{editable&&request.status!=='pending'&&<DynamicButton type="button" disabled={busy} onClick={()=>run(()=>rpc('submit_travel_request',{p_id:request.id}),'requestSubmitted')}>{t('submitRequest')}</DynamicButton>}{admin&&(PENDING_REQUEST.includes(request.status)||request.status==='finance_review')&&<DynamicButton type="button" className="primary" onClick={()=>setDecision({id:Number(request.id),action:request.status==='finance_review'?'finance-approve':'approve'})}>{request.status==='finance_review'?t('financeApprove'):t('approve')}</DynamicButton>}{admin&&(PENDING_REQUEST.includes(request.status)||request.status==='finance_review')&&<DynamicButton type="button" onClick={()=>setDecision({id:Number(request.id),action:request.status==='finance_review'?'finance-reject':'return'})}>{request.status==='finance_review'?t('financeReject'):t('returnRequest')}</DynamicButton>}</div>
     </article>;})}</div>}
-   </section>}
+    </section></>}
 
-   {tab==='approvals'&&admin&&<div className="field-columns">
-    <section className="card field-list-card"><header><h2>{t('pendingApprovals')}</h2><span className="small-label">{t('businessTimeZone')}</span></header>{pending.length===0?<p className="field-empty">{t('noApprovals')}</p>:<div className="field-rows">{pending.map(request=>{const owner=userById.get(String(request.salesperson_id))?.name??`#${request.salesperson_id}`;return <div className="field-row static" key={request.id}><div><strong>{request.purpose||`#${request.id}`} · {formatMoney(request.total_estimated,language)}</strong><span>{owner} · {request.origin} → {request.destination} · {dateTime(request.depart_at,language)}</span></div><Status value={request.status}/><div className="field-decision-actions"><DynamicButton type="button" onClick={()=>setSelectedRequest(Number(request.id))}>{t('details')}</DynamicButton><DynamicButton type="button" className="primary" onClick={()=>setDecision({id:Number(request.id),action:request.status==='finance_review'?'finance-approve':'approve'})}>{request.status==='finance_review'?t('financeApprove'):t('approve')}</DynamicButton><DynamicButton type="button" onClick={()=>setDecision({id:Number(request.id),action:request.status==='finance_review'?'finance-reject':'return'})}>{request.status==='finance_review'?t('financeReject'):t('returnRequest')}</DynamicButton>{request.status!=='finance_review'&&<DynamicButton type="button" onClick={()=>setDecision({id:Number(request.id),action:'reject'})}>{t('rejectRequest')}</DynamicButton>}</div></div>;})}</div>}</section>
-    <section className="card field-list-card"><header><h2>{t('travelPolicy')}</h2></header><PolicyEditor policy={data.policy} onSaved={()=>refresh('policySaved')}/><p className="field-note">{t('notificationScope')}</p></section>
-   </div>}
 
    {tab==='history'&&<div className="field-columns">
     <section className="card field-list-card"><header><h2>{t('historyItineraries')}</h2></header>{data.plans.filter(plan=>CLOSED_PLAN.includes(plan.status)).length===0?<p className="field-empty">{t('noHistory')}</p>:<div className="field-rows">{data.plans.filter(plan=>CLOSED_PLAN.includes(plan.status)).map(plan=>{const stopsFor=(stopsByPlan.get(String(plan.id))??[]).filter(stop=>stop.status!=='cancelled');return <DynamicButton type="button" className="field-row" key={plan.id} onClick={()=>setSelectedPlan(Number(plan.id))}><div><strong>{plan.title||`#${plan.id}`}</strong><span>{dateOnly(plan.date,language)} · {stopsFor.filter(stop=>stop.visit_id!=null).length}/{stopsFor.length} {t('completedVisits').toLowerCase()}</span></div><Status value={plan.status}/></DynamicButton>;})}</div>}</section>

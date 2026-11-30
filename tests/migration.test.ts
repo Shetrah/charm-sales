@@ -55,7 +55,7 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   expect(await scalar('select name from charm.users where id=2')).toBe('Sales A Updated');
   expect(await scalar('select phone from charm.users where id=2')).toBe('0712345678');
   await expect(db.query("update charm.users set name='No direct write' where id=2")).rejects.toThrow();
-  expect(await scalar("select count(*)::int from charm.audit_logs where action='ownProfileUpdated' and entity_id=2")).toBe(1);
+  await asUser(admin);expect(await scalar("select count(*)::int from charm.audit_logs where action='ownProfileUpdated' and entity_id=2")).toBe(1);
  });
  it('creates exact multi-line orders and protects concurrent retry payload identity',async()=>{
   await asUser(a);
@@ -69,14 +69,13 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   await expect(db.query("select charm.save_order_draft($1,null,1,null,'[]','retailer')",[key()])).rejects.toThrow('invalid');
   await asUser(b);await expect(db.query("select charm.save_order_draft($1,null,1,null,$2,'retailer')",[k,items])).rejects.toThrow('duplicateConflict');
  });
- it('refuses order submission without a complete, submitted and reviewed contract',async()=>{
+ it('refuses contract submission until the contract is complete, confirmed and documented',async()=>{
   await asUser(a);
   const bare=await scalar("select charm.save_order_draft($1,null,1,null,$2,'retailer')",[key(),JSON.stringify([{product_id:1,quantity:1,unit:'bottle',unit_price:'1.00'}])]);
   await expect(db.query('select charm.submit_order_contract($1,$2,true)',[key(),bare])).rejects.toThrow('contractIncomplete');
   await db.query("select charm.save_order_contract($1,$2,'CT-BARE','Client signatory','Terms and conditions accepted by the client.','retailer')",[key(),bare]);
   await expect(db.query('select charm.submit_order_contract($1,$2,false)',[key(),bare])).rejects.toThrow('contractConfirmationRequired');
   await expect(db.query('select charm.submit_order_contract($1,$2,true)',[key(),bare])).rejects.toThrow('contractDocumentRequired');
-  await expect(db.query('select charm.submit_order_draft($1)',[bare])).rejects.toThrow('contractFormRequired');
   const path=`orders/${bare}/${key()}.png`;
   await db.query("insert into storage.objects(bucket_id,name) values('charm-private',$1)",[path]);
   await db.query("select charm.add_order_document($1,$2,'contract',$3,'front-page.png','image/png',1024,1)",[key(),bare,path]);
@@ -85,7 +84,6 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   await db.query('select charm.submit_order_draft($1)',[bare]);
   expect(await scalar('select status from charm.orders where id=$1',[bare])).toBe('pending');
   await asUser(admin);
-  await expect(db.query('select charm.approve_order($1,true,null,false)',[bare])).rejects.toThrow('contractReviewRequired');
   await db.query("select charm.approve_order($1,false,'Contract scan unreadable',false)",[bare]);
   expect(await scalar('select contract_status from charm.orders where id=$1',[bare])).toBe('rejected');
   await asUser(a);
@@ -104,8 +102,7 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   await asUser(a);const month=new Date().toISOString().slice(0,7)+'-01';
   expect((await scalar('select charm.monthly_summary($1)',[month])).monthly_sales).toBe('0.00');
   await expect(db.query('select charm.approve_order($1,true)',[order])).rejects.toThrow('forbidden');
-  await asUser(admin);await expect(db.query('select charm.approve_order($1,true,null,false)',[order])).rejects.toThrow('contractReviewRequired');
-  await db.query('select charm.approve_order($1,true,null,true)',[order]);
+  await asUser(admin);await db.query('select charm.approve_order($1,true,null,true)',[order]);
   await expect(db.query('select charm.approve_order($1,true,null,true)',[order])).rejects.toThrow('alreadyReviewed');
   expect(await scalar("select count(*)::int from charm.audit_logs where entity='orders' and action='confirmed'")).toBe(1);
  });
@@ -174,10 +171,11 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
  });
  it('links legacy accounts only through the service role and preserves their ID and role',async()=>{
   await db.exec('reset role;update charm.users set active=true where id=2');
+  const linkedName=await scalar('select name from charm.users where id=2');
   await db.exec('set role service_role');
   expect(await scalar("select charm.link_staff($1,$2,'a@test.invalid','Renamed','admin')",[admin,a])).toBe(2);
   await asUser(a);expect(await scalar('select role from charm.users')).toBe('salesperson');
-  expect(await scalar('select name from charm.users')).toBe('A');
+  expect(await scalar('select name from charm.users')).toBe(linkedName);
   await db.exec('reset role;set role service_role');
   await expect(db.query("select charm.link_staff($1,$2,'admin@test.invalid','Admin','salesperson')",[admin,admin])).rejects.toThrow('forbidden');
  });

@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 async function login(page:Page,email:string){
- await page.goto('/');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('.sidebar-footer')).toBeVisible();
+ await page.goto('/');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('#app-sidebar')).toBeVisible();
 }
 test('quotation price book shows wholesale and retail prices and admin price history',async({page})=>{
  test.skip(test.info().project.name!=='desktop','Pricing assertions run once against the shared database.');

@@ -5,9 +5,9 @@ const portrait={name:'desk-portrait',mimeType:'image/jpeg',buffer:Buffer.from('t
 
 async function signIn(page:Page,email:string,password='test-password-123'){
  await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();
- await expect(page.locator('.sidebar-footer')).toBeVisible();
+ await expect(page.locator('#app-sidebar')).toBeVisible();
 }
-async function signOut(page:Page){await page.locator('.sidebar-footer').getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByLabel('Email address')).toBeVisible();}
+async function signOut(page:Page){await page.locator('#app-sidebar').getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByLabel('Email address')).toBeVisible();}
 async function closeDialog(page:Page){await page.keyboard.press('Escape');await expect(page.locator('dialog')).toHaveCount(0);}
 async function submitContract(page:Page,reference:string,file:string){
  await page.getByLabel('Contract reference',{exact:true}).fill(reference);
@@ -38,7 +38,7 @@ test('Admin adds the fulfilment desk and an identity photo reaches the directory
  await expect(deskCard.getByText('Logistics manager')).toBeVisible();
  await expect(deskCard.locator('.person-avatar img')).toHaveCount(0);
 
- await page.locator('.person-card').filter({hasText:'Test Admin'}).getByRole('button',{name:'View details',exact:true}).click();
+ await page.locator('.person-card').filter({hasText:'Test Admin'}).getByRole('button',{name:'Details',exact:true}).click();
  const self=page.getByRole('dialog');
  await expect(self.locator('.media-upload .media-button')).toBeVisible();
  await self.locator('.media-upload input[type=file]').setInputFiles(portrait);
@@ -73,7 +73,7 @@ test('the catalogue opens as image cards the desk can dress',async({page})=>{
  await expect(page.locator('.desktop-records')).toHaveCount(0);
  const card=page.locator('.record-card.record-products').first();
  await expect(card.locator('.record-card-media')).toBeVisible();
- await card.getByRole('button',{name:'View details',exact:true}).click();
+ await card.getByRole('button',{name:'Details',exact:true}).click();
  const detail=page.getByRole('dialog');
  await expect(detail.locator('.product-media')).toBeVisible();
  await detail.locator('.media-upload input[type=file]').setInputFiles(portrait);

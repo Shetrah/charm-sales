@@ -56,6 +56,7 @@ describe.sequential('People, attendance, leave and commissions', () => {
   await asSystem();
   const code = await scalar("insert into charm.users(name,email,password,role) values('New Person','new@test.invalid','legacy','salesperson') returning staff_code");
   expect(code).toBe('CK-0005');
+  await db.exec("delete from charm.payroll_employees where source_user_id=(select id from charm.users where email='new@test.invalid')");
   await db.exec("delete from charm.users where email='new@test.invalid'");
  });
 

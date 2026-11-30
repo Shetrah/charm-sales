@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 const pdf={name:'invoice.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF')};
-async function login(page:Page,email:string){await page.goto('/finance');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('.sidebar-footer')).toBeVisible();}
+async function login(page:Page,email:string){await page.goto('/finance');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('#app-sidebar')).toBeVisible();}
 const registerRow=(page:Page,text:string)=>page.locator('.expense-register .desktop-records tbody tr').filter({hasText:text});
 
 test.describe('consolidated company expense register',()=>{
@@ -90,7 +90,7 @@ test.describe('consolidated company expense register',()=>{
   try{
    const admin=await adminContext.newPage();await login(admin,'admin@test.invalid');
    await admin.goto('/finance/requests');
-   await admin.locator('.desktop-records tbody tr').filter({hasText:purpose}).getByRole('button',{name:'View details',exact:true}).click();
+   await admin.locator('.desktop-records tbody tr').filter({hasText:purpose}).getByRole('button',{name:'Details',exact:true}).click();
    await admin.getByRole('button',{name:'Review',exact:true}).click();
    await admin.getByRole('dialog').getByLabel('Amount (KES)',{exact:true}).fill('5201.50');
    await admin.getByRole('button',{name:'Save',exact:true}).click();
@@ -107,7 +107,7 @@ test.describe('consolidated company expense register',()=>{
    await expect(row.getByText('Keyed by Finance',{exact:true})).toBeVisible();
    // Paying it is a disbursement, not a second expense: another officer pays, the register still holds one line.
    await admin.goto('/finance/disbursements');
-   await admin.locator('.desktop-records tbody tr').filter({hasText:purpose}).getByRole('button',{name:'View details',exact:true}).click();
+   await admin.locator('.desktop-records tbody tr').filter({hasText:purpose}).getByRole('button',{name:'Details',exact:true}).click();
    await admin.getByRole('button',{name:'Record confirmed payment',exact:true}).click();
    const pay=admin.getByRole('dialog');
    await pay.getByLabel('Amount (KES)',{exact:true}).fill('5201.50');

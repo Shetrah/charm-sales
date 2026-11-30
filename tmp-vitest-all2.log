@@ -1,0 +1,65 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/WEBSITES/charm-sales[39m
+
+ [32m✓[39m tests/logistics-desk.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 14191[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the order book, clients, colleagues and deliveries to the desk only [33m 316[2mms[22m[39m
+     [33m[2m✓[22m[39m plans a delivery for another salesperson’s order and clears the production flag [33m 314[2mms[22m[39m
+     [33m[2m✓[22m[39m stores identity photos only for the person or an administrator and demands a real upload [33m 347[2mms[22m[39m
+ [31m❯[39m tests/migration.test.ts [2m([22m[2m22 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 11725[2mms[22m[39m
+     [32m✓[39m preserves 48 variants, null quotation prices and source discrepancies[32m 107[2mms[22m[39m
+     [32m✓[39m enforces row ownership, hides passwords and forbids direct writes[32m 64[2mms[22m[39m
+     [32m✓[39m lets each staff member update only their own profile through the audited RPC[32m 33[2mms[22m[39m
+     [32m✓[39m creates exact multi-line orders and protects concurrent retry payload identity[32m 146[2mms[22m[39m
+[31m     [31m×[31m refuses contract submission until the contract is complete, confirmed and documented[39m[32m 175[2mms[22m[39m
+     [32m✓[39m requires admin approval, counts pending as zero and records approvals atomically[32m 55[2mms[22m[39m
+     [32m✓[39m pending payments leave balances unchanged and verified partial payments never increase sales[32m 108[2mms[22m[39m
+     [32m✓[39m blocks approval of own orders, payments and expense requests[32m 109[2mms[22m[39m
+     [32m✓[39m uses Nairobi confirmation boundaries and retains sales history after client assignment[32m 94[2mms[22m[39m
+     [32m✓[39m enforces private uploads and immutable verified payment evidence[32m 91[2mms[22m[39m
+     [32m✓[39m rejects invalid GPS, supports delayed idempotent batches and blocks other routes[32m 78[2mms[22m[39m
+     [32m✓[39m blocks inactive accounts and unmapped authenticated users[32m 22[2mms[22m[39m
+     [32m✓[39m links legacy accounts only through the service role and preserves their ID and role[32m 36[2mms[22m[39m
+     [32m✓[39m edits staff securely without changing historical attribution and exposes exact admin profile metrics[32m 76[2mms[22m[39m
+     [32m✓[39m captures client coordinates only for the owner or administrator[32m 30[2mms[22m[39m
+     [32m✓[39m only admins can manage staff and nobody can deactivate or delete their own account[32m 22[2mms[22m[39m
+     [32m✓[39m requires consent, records GPS exceptions, enforces one active visit and requires a unique complete report to close[32m 147[2mms[22m[39m
+     [32m✓[39m builds traceable management reports with freshness, versions and narrative fallback[32m 238[2mms[22m[39m
+     [32m✓[39m deactivates and reactivates staff without changing ownership or financial history[32m 69[2mms[22m[39m
+     [32m✓[39m deletes staff from the directory while retaining every historical record and blocking reactivation[32m 85[2mms[22m[39m
+     [32m✓[39m uses exact cents without multiplying carton size[32m 1[2mms[22m[39m
+     [32m✓[39m provides English and Simplified Chinese for every defined interface key[32m 184[2mms[22m[39m
+ [32m✓[39m tests/travel.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 10715[2mms[22m[39m
+ [32m✓[39m tests/people.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 9451[2mms[22m[39m
+ [32m✓[39m tests/notifications.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 9323[2mms[22m[39m
+ [32m✓[39m tests/staff-onboarding.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 451[2mms[22m[39m
+ [32m✓[39m tests/finance.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 10530[2mms[22m[39m
+     [33m[2m✓[22m[39m records one company expense and reports it once through every downstream register [33m 933[2mms[22m[39m
+     [33m[2m✓[22m[39m reapplies the reviewed compatibility bundle without changing completed records or exact balances [33m 324[2mms[22m[39m
+ [32m✓[39m tests/pricing.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 7629[2mms[22m[39m
+ [32m✓[39m tests/documents.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 7922[2mms[22m[39m
+ [32m✓[39m tests/logistics.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 8950[2mms[22m[39m
+ [32m✓[39m tests/search.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 7626[2mms[22m[39m
+ [32m✓[39m tests/insights.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m tests/dates.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/location.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/errors.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/migration.test.ts[2m > [22mSupabase PostgreSQL migration and permissions[2m > [22mrefuses contract submission until the contract is complete, confirmed and documented
+[31m[1mAssertionError[22m: expected 'superseded' to be 'rejected' // Object.is equality[39m
+
+Expected: [32m"[7mreject[27med"[39m
+Received: [31m"[7msupersed[27med"[39m
+
+[36m [2m❯[22m tests/migration.test.ts:[2m98:115[22m[39m
+
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m14 passed[39m[22m[90m (15)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m113 passed[39m[22m[90m (114)[39m
+[2m   Start at [22m 11:58:17
+[2m   Duration [22m 114.38s[2m (transform 2.85s, setup 0ms, import 6.19s, tests 98.62s, environment 5ms)[22m
+

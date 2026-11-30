@@ -239,7 +239,7 @@ describe.sequential('Logistics fulfilment desk', () => {
   expect(await auditCount('imageAttached', 'products', 9102)).toBe(1);
  });
 
- it('routes a newly confirmed order to the desk, its owner and finance but not to other salespeople', async () => {
+ it('routes a newly confirmed order to the desk and its owner but not to other staff', async () => {
   await asSystem(b);
   await db.exec(`insert into charm.orders(submission_key,client_id,salesperson_id,submitted_by,total,due_date,status,created_at,updated_at)
    values('70000000-0000-4000-8000-000000000005',2,3,3,100,current_date+7,'pending',now(),now())`);
@@ -247,7 +247,7 @@ describe.sequential('Logistics fulfilment desk', () => {
    values(5,9102,'Bleach 1L','bottle',2,50,100)`);
   await asSystem(admin);
   await db.exec("update charm.orders set status='confirmed',confirmed_at=now(),confirmed_by=1 where id=5");
-  expect(await recipients('confirmed', 'orders', 5)).toEqual([3, 4, 5]);
+  expect(await recipients('confirmed', 'orders', 5)).toEqual([3, 5]);
   await asUser(desk);
  });
 });

@@ -4,7 +4,7 @@ async function signIn(page:Page,email='admin@test.invalid'){
  await page.getByLabel('Email address').fill(email);
  await page.getByLabel('Password',{exact:true}).fill('test-password-123');
  await page.getByRole('button',{name:'Sign in',exact:true}).click();
- await expect(page.locator('.sidebar-footer')).toBeVisible();
+ await expect(page.locator('#app-sidebar')).toBeVisible();
 }
 
 test('search centre groups results, deep links to the record and reports empty searches',async({page})=>{

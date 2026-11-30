@@ -52,7 +52,7 @@ function PeriodBar({
   );
 }
 export default function AdminSalesOverview({ scope, profile }: { scope: string; profile: Profile }) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const today = nairobiDate();
   const presets = useMemo(() => periodPresets(today), [today]);
   const defaultPeriod = presets.find(p => p.label === 'This Month') ?? presets[0];
@@ -132,7 +132,7 @@ export default function AdminSalesOverview({ scope, profile }: { scope: string; 
       <div className="page-heading">
         <div>
           <span className="eyebrow">CHARM KENYA — SALES</span>
-          <h1>Sales Overview</h1>
+          <h1>{t('salesOverview')}</h1>
         </div>
         <PeriodBar period={period} onSelect={setPeriod}
           customFrom={customFrom} customTo={customTo}
@@ -143,34 +143,39 @@ export default function AdminSalesOverview({ scope, profile }: { scope: string; 
         {kpiQuery.isPending ? <Loading/> : kpiQuery.isError ? <ErrorNotice error={kpiQuery.error} retry={() => kpiQuery.refetch()}/> : (
           <>
             <div className="admin-kpi-card admin-kpi-teal">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Confirmed Sales</span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('confirmedSales')}</span></div>
               <div className="admin-kpi-value">{formatMoney(kpi?.confirmedSales ?? '0.00', language)}</div>
               <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{period.label}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-amber">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Pending Orders</span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('pendingOrdersKpi')}</span></div>
               <div className="admin-kpi-value">{kpi?.pendingOrders ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-violet">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Registered Customers</span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('registeredCustomers')}</span></div>
               <div className="admin-kpi-value">{kpi?.registeredCustomers ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-blue">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Overdue Orders</span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('overdueOrders')}</span></div>
               <div className="admin-kpi-value">{kpi?.overdueOrders ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
           </>
         )}
       </div>
 
       <div className="admin-dept-tabs">
-        {TABS.map(t => (
-          <button key={t} type="button"
-            className={`admin-dept-tab${tab === t ? ' active' : ''}`}
-            onClick={() => setTab(t)}>{t}</button>
+        {TABS.map(tabItem => (
+          <button key={tabItem} type="button"
+            className={`admin-dept-tab${tab === tabItem ? ' active' : ''}`}
+            onClick={() => setTab(tabItem)}>
+            {tabItem === 'Performance' ? t('salesPerformance')
+              : tabItem === 'Customers' ? t('clients')
+              : tabItem === 'Orders' ? t('orders')
+              : t('fieldActivity')}
+          </button>
         ))}
       </div>
 
@@ -200,7 +205,7 @@ export default function AdminSalesOverview({ scope, profile }: { scope: string; 
                 </>
               )}
               <p style={{ fontSize: 10.5, color: 'var(--cm-muted)', marginTop: 10 }}>
-                Note: Full-time / part-time salesperson distinction is pending business mapping.
+                {t('fullTimePartTimeNote')}
               </p>
             </>
           )}

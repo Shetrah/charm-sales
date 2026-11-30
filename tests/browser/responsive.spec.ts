@@ -8,7 +8,7 @@ test.describe('responsive sweep',()=>{
   await page.setViewportSize({width:1280,height:900});
   await page.goto('/');
   await page.getByLabel('Email address').fill('admin@test.invalid');await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();
-  await expect(page.locator('.sidebar-footer')).toBeVisible();
+  await expect(page.locator('#app-sidebar')).toBeVisible();
   for(const width of widths){
    await page.setViewportSize({width,height:820});
    for(const [route,failsClosed] of routes){

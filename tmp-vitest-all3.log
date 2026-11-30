@@ -1,0 +1,37 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/WEBSITES/charm-sales[39m
+
+ [32m✓[39m tests/migration.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 14916[2mms[22m[39m
+     [33m[2m✓[22m[39m creates exact multi-line orders and protects concurrent retry payload identity [33m 438[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses contract submission until the contract is complete, confirmed and documented [33m 465[2mms[22m[39m
+     [33m[2m✓[22m[39m pending payments leave balances unchanged and verified partial payments never increase sales [33m 400[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks approval of own orders, payments and expense requests [33m 385[2mms[22m[39m
+     [33m[2m✓[22m[39m uses Nairobi confirmation boundaries and retains sales history after client assignment [33m 353[2mms[22m[39m
+     [33m[2m✓[22m[39m enforces private uploads and immutable verified payment evidence [33m 353[2mms[22m[39m
+     [33m[2m✓[22m[39m requires consent, records GPS exceptions, enforces one active visit and requires a unique complete report to close [33m 572[2mms[22m[39m
+     [33m[2m✓[22m[39m builds traceable management reports with freshness, versions and narrative fallback [33m 870[2mms[22m[39m
+     [33m[2m✓[22m[39m provides English and Simplified Chinese for every defined interface key [33m 478[2mms[22m[39m
+ [32m✓[39m tests/logistics-desk.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 11524[2mms[22m[39m
+ [32m✓[39m tests/travel.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 9339[2mms[22m[39m
+     [33m[2m✓[22m[39m creates and submits an itinerary without creating a travel request and never counts planning as a visit [33m 517[2mms[22m[39m
+ [32m✓[39m tests/finance.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 12951[2mms[22m[39m
+     [33m[2m✓[22m[39m records one company expense and reports it once through every downstream register [33m 1044[2mms[22m[39m
+     [33m[2m✓[22m[39m reapplies the reviewed compatibility bundle without changing completed records or exact balances [33m 346[2mms[22m[39m
+ [32m✓[39m tests/people.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 9138[2mms[22m[39m
+ [32m✓[39m tests/notifications.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 8811[2mms[22m[39m
+ [32m✓[39m tests/logistics.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 5653[2mms[22m[39m
+ [32m✓[39m tests/documents.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 7590[2mms[22m[39m
+ [32m✓[39m tests/pricing.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 6110[2mms[22m[39m
+ [32m✓[39m tests/search.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 7321[2mms[22m[39m
+ [32m✓[39m tests/staff-onboarding.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 765[2mms[22m[39m
+     [33m[2m✓[22m[39m creates an immediately usable Auth account and links it without sending invitations [33m 352[2mms[22m[39m
+ [32m✓[39m tests/insights.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m tests/location.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+ [32m✓[39m tests/dates.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 83[2mms[22m[39m
+ [32m✓[39m tests/errors.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m      Tests [22m [1m[32m114 passed[39m[22m[90m (114)[39m
+[2m   Start at [22m 12:01:16
+[2m   Duration [22m 110.67s[2m (transform 1.75s, setup 0ms, import 5.43s, tests 94.33s, environment 9ms)[22m
+

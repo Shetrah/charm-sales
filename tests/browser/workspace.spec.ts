@@ -14,7 +14,7 @@ async function submitContract(page:Page,reference:string,file:string){
 }
 async function signIn(page:Page,email:string){
  await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();
- await expect(page.locator('.sidebar-footer')).toBeVisible();
+ await expect(page.locator('#app-sidebar')).toBeVisible();
 }
 test('connected workspace, every direct route, translated tables and mobile navigation',async({page})=>{
  await page.goto('/');
@@ -27,7 +27,7 @@ test('connected workspace, every direct route, translated tables and mobile navi
  }
  await page.goto('/clients');await expect(page.locator(test.info().project.name==='mobile'?'.record-cards':'.desktop-records').getByText('Integration Client',{exact:true})).toBeVisible();
  await page.locator('.preferences').getByRole('button',{name:'English / 简体中文',exact:true}).click();await expect(page.locator('main h1')).toHaveText('客户');
- await page.locator('.preferences').getByRole('button',{name:'浅色模式',exact:true}).click();await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ const theme=await page.locator('html').getAttribute('data-theme');await page.locator('.preferences').locator('button.icon-button').click();await page.reload();await expect(page.locator('html')).not.toHaveAttribute('data-theme',theme!);
  await expect(page.locator(test.info().project.name==='mobile'?'.record-cards':'.desktop-records').getByText('Integration Client',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'新建记录',exact:true}).click();await page.getByRole('button',{name:'保存',exact:true}).click();
  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('请检查填写内容并重试。');await page.getByRole('button',{name:'取消',exact:true}).click();
@@ -39,7 +39,7 @@ test('connected workspace, every direct route, translated tables and mobile navi
 });
 test('team cards, complete staff profile and secure editing work on every screen size',async({page})=>{
  await page.goto('/staff');await signIn(page,'admin@test.invalid');await page.goto('/staff');await expect(page.locator('.person-card').filter({hasText:'Test Salesperson'})).toHaveCount(1);
- await page.locator('.person-card').filter({hasText:'Test Salesperson'}).getByRole('button',{name:'View details',exact:true}).click();
+ await page.locator('.person-card').filter({hasText:'Test Salesperson'}).getByRole('button',{name:'Details',exact:true}).click();
  await expect(page.getByRole('dialog')).toBeVisible();await expect(page.getByText('All-time confirmed sales',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Edit staff information',exact:true}).last().click();
  await page.getByLabel('Phone',{exact:true}).fill('0712345678');await page.getByLabel('Territory / area',{exact:true}).fill('Nairobi');
@@ -54,7 +54,7 @@ test.describe('desktop transaction and field workflows',()=>{
  test.skip(({isMobile})=>isMobile,'Desktop transaction coverage; responsive views are tested separately.');
 test('admin can deactivate, reactivate and delete staff through confirmed controls',async({page})=>{
  await page.goto('/staff');await signIn(page,'admin@test.invalid');await page.goto('/staff');
- await page.locator('.person-card').filter({hasText:'Test Removable'}).getByRole('button',{name:'View details',exact:true}).click();
+ await page.locator('.person-card').filter({hasText:'Test Removable'}).getByRole('button',{name:'Details',exact:true}).click();
  const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'Make inactive',exact:true}).click();await dialog.getByRole('button',{name:'Make inactive',exact:true}).click();await expect(dialog.locator('.profile-badges')).toContainText('Inactive');
  await dialog.getByRole('button',{name:'Reactivate staff',exact:true}).click();await dialog.getByRole('button',{name:'Reactivate staff',exact:true}).click();await expect(dialog.locator('.profile-badges')).toContainText('Active');
  await dialog.getByRole('button',{name:'Delete staff',exact:true}).click();await expect(dialog).toContainText('Their staff ID, clients, orders, payments and audit history are preserved.');await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -90,7 +90,7 @@ test('visit consent, GPS check-in and mandatory report close work and route logg
  await report.getByRole('button',{name:'Submit report & close',exact:true}).click();await expect(page.locator('dialog')).toHaveCount(0);
  await page.getByRole('button',{name:'Visit details'}).click();await expect(page.getByText('Discussed current stock and pricing')).toBeVisible();await page.getByRole('button',{name:'Close',exact:true}).click();
  await page.goto('/routes');await page.getByRole('button',{name:'Start workday',exact:true}).click();await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.locator('dialog')).toHaveCount(0);
- await page.getByRole('button',{name:'View details',exact:true}).click();await page.getByRole('button',{name:'Report location now',exact:true}).click();await expect(page.getByRole('alert')).toHaveCount(1);
+ await page.getByRole('button',{name:'Details',exact:true}).click();await page.getByRole('button',{name:'Report location now',exact:true}).click();await expect(page.getByRole('alert')).toHaveCount(1);
  await page.getByRole('button',{name:'End workday',exact:true}).click();await expect(page.getByRole('heading',{name:'Tracking status: Workday ended',exact:true})).toBeVisible();
 });
 test('salesperson submits an exact multi-line order through the connected application',async({page})=>{

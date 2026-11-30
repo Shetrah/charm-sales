@@ -1,0 +1,9 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "Employment filter excludes non-salesperson staff — filteredDirRows filters by r.employment_type === empFilter; non-salesperson rows have employment_type = null and silently disappear when any type filter is active. Fix: dirRows.filter(r => r.role !== 'salesperson' || r.employment_type === empFilter).",
+    "Silent flag-set failure in add-staff Edge Function — must_change_password = true is swallowed in a bare try/catch with no logging. If the write fails, the new staff member logs in without a password-change prompt and there is no log trail. Add console.error inside the catch block.",
+    "Unspecified removal of Staff Code and Phone columns from HR Directory — the diff removes staff_code and phone from the team_directory select query and table in AdminHROverview. The M7 task spec does not authorise removing these columns; it is a regression for HR admins who use the directory to look up staff codes and phone numbers."
+  ],
+  "reviewDoc": "d:\\WEBSITES\\charm-sales\\.agents\\tasks\\charm-sales-milestone-7\\review.md"
+}

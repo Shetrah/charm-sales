@@ -93,7 +93,7 @@ function PeriodBar({
 }
 
 export default function AdminProductionOverview({ scope, profile }: { scope: string; profile: Profile }) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const today = nairobiDate();
   const presets = useMemo(() => periodPresets(today), [today]);
   const defaultPeriod = presets.find(p => p.label === 'This Month') ?? presets[0];
@@ -217,7 +217,7 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
       <div className="page-heading">
         <div>
           <span className="eyebrow">CHARM KENYA — PRODUCTION</span>
-          <h1>Production Overview</h1>
+          <h1>{t('productionOverview')}</h1>
         </div>
         <PeriodBar
           period={period}
@@ -243,34 +243,34 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
         ) : (
           <>
             <div className="admin-kpi-card admin-kpi-violet">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Batches Mixing</span><span className="admin-kpi-icon"><FlaskConical size={17} /></span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('batchesMixing')}</span><span className="admin-kpi-icon"><FlaskConical size={17} /></span></div>
               <div className="admin-kpi-value">{kpi?.batchesMixing ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-amber">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Batches in QC</span><span className="admin-kpi-icon"><FlaskConical size={17} /></span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('batchesInQcHold')}</span><span className="admin-kpi-icon"><FlaskConical size={17} /></span></div>
               <div className="admin-kpi-value">{kpi?.batchesQcHold ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-teal">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Released This Period</span><span className="admin-kpi-icon"><CheckCircle2 size={17} /></span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('releasedThisPeriod')}</span><span className="admin-kpi-icon"><CheckCircle2 size={17} /></span></div>
               <div className="admin-kpi-value">{kpi?.releasedThisPeriod ?? 0}</div>
               <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{period.label}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-blue">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Output Liters This Period</span><span className="admin-kpi-icon"><Package size={17} /></span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('outputThisPeriod')}</span><span className="admin-kpi-icon"><Package size={17} /></span></div>
               <div className="admin-kpi-value">{kpi?.outputLitersThisPeriod ?? '0.00'} L</div>
               <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{period.label}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-violet">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Raw Material Types</span><span className="admin-kpi-icon"><Package size={17} /></span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('rawMaterialTypes')}</span><span className="admin-kpi-icon"><Package size={17} /></span></div>
               <div className="admin-kpi-value">{kpi?.rawMaterialTypes ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
             <div className="admin-kpi-card admin-kpi-amber">
-              <div className="admin-kpi-card-top"><span className="admin-kpi-label">Below Reorder</span><span className="admin-kpi-icon"><AlertTriangle size={17} /></span></div>
+              <div className="admin-kpi-card-top"><span className="admin-kpi-label">{t('belowReorderLevel')}</span><span className="admin-kpi-icon"><AlertTriangle size={17} /></span></div>
               <div className="admin-kpi-value">{kpi?.belowReorderLevel ?? 0}</div>
-              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">Snapshot</span></div>
+              <div className="admin-kpi-footer"><span className="admin-kpi-period-tag">{t('currentSnapshot')}</span></div>
             </div>
           </>
         )}
@@ -278,14 +278,14 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
 
       {/* Tabs */}
       <div className="admin-dept-tabs">
-        {TABS.map(t => (
+        {TABS.map(tabItem => (
           <button
-            key={t}
+            key={tabItem}
             type="button"
-            className={`admin-dept-tab${tab === t ? ' active' : ''}`}
-            onClick={() => setTab(t)}
+            className={`admin-dept-tab${tab === tabItem ? ' active' : ''}`}
+            onClick={() => setTab(tabItem)}
           >
-            {t}
+            {tabItem === 'Materials' ? t('materialsTab') : tabItem === 'Batches' ? t('batchesTab') : tabItem === 'Quality' ? t('qualityTab') : t('finishedGoodsTab')}
           </button>
         ))}
       </div>
@@ -308,12 +308,12 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
               <table className="admin-dept-table">
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Category</th>
-                    <th>Unit</th>
-                    <th>Reorder Point</th>
+                    <th>{t('name')}</th>
+                    <th>{t('category')}</th>
+                    <th>{t('baseUnit')}</th>
+                    <th>{t('reorderPoint')}</th>
                     <th>Current Qty</th>
-                    <th>Status</th>
+                    <th>{t('status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -364,13 +364,13 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
               <table className="admin-dept-table">
                 <thead>
                   <tr>
-                    <th>Lot Number</th>
-                    <th>Status</th>
-                    <th>Target (L)</th>
-                    <th>Actual (L)</th>
-                    <th>Yield %</th>
-                    <th>Started</th>
-                    <th>Completed</th>
+                    <th>{t('lot_number')}</th>
+                    <th>{t('batchStatus')}</th>
+                    <th>{t('target_liters')}</th>
+                    <th>{t('actual_liters')}</th>
+                    <th>{t('yieldPercent')}</th>
+                    <th>{t('start')}</th>
+                    <th>{t('completedAt')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -411,12 +411,12 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
               <table className="admin-dept-table">
                 <thead>
                   <tr>
-                    <th>Lot Number</th>
-                    <th>Result</th>
-                    <th>Tested At</th>
-                    <th>pH</th>
-                    <th>Viscosity</th>
-                    <th>Notes</th>
+                    <th>{t('lot_number')}</th>
+                    <th>{t('qualityResult')}</th>
+                    <th>{t('testedAt')}</th>
+                    <th>{t('phLevel')}</th>
+                    <th>{t('viscosityLabel')}</th>
+                    <th>{t('notes')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -450,11 +450,11 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
                 <thead>
                   <tr>
                     <th>SKU</th>
-                    <th>On Hand</th>
+                    <th>{t('onHandUnits')}</th>
                     <th>Saleable</th>
-                    <th>Reserved</th>
-                    <th>Available</th>
-                    <th>Scheduled</th>
+                    <th>{t('reservedUnits')}</th>
+                    <th>{t('availableUnits')}</th>
+                    <th>{t('scheduledUnits')}</th>
                   </tr>
                 </thead>
                 <tbody>

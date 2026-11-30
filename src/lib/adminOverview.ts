@@ -1,10 +1,35 @@
 import { supabase, rpc } from './supabase';
 import { nairobiDate } from './dates';
 import type { Row } from './data';
+import { reportingMonths } from './presentation';
 
 // ─── Period types ──────────────────────────────────────────────────────────
 
 export type AdminPeriod = { from: string; to: string; label: string };
+
+export type AdminMonthlyTrend = { month: string; sales: string; expenses: string; payroll: string };
+
+/** Twelve month company trend, using the same Nairobi-period finance summaries as the finance workspace. */
+export async function fetchAdminMonthlyTrend(month: string): Promise<AdminMonthlyTrend[]> {
+  const db = requireSupabase();
+  return Promise.all(reportingMonths(month, 12).map(async value => {
+    const from = `${value}-01`;
+    const [year, monthNumber] = value.split('-').map(Number);
+    const to = `${value}-${String(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()).padStart(2, '0')}`;
+    const [sales, finance, payroll] = await Promise.all([
+      rpc<Row>('monthly_summary', { p_month: from }),
+      rpc<Row>('finance_summary', { p_from: from, p_to: to, p_owner: null }),
+      db.from('payroll_slips').select('net_pay').eq('period', from).eq('status', 'paid'),
+    ]);
+    if (payroll.error) throw payroll.error;
+    return {
+      month: value,
+      sales: String(sales.monthly_sales ?? '0'),
+      expenses: String(finance.expenses ?? '0'),
+      payroll: sumNumeric(payroll.data ?? [], 'net_pay'),
+    };
+  }));
+}
 
 function padded(n: number, len = 2) {
   return String(n).padStart(len, '0');

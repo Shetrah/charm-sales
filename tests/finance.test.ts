@@ -5,7 +5,7 @@ import { csvCell } from '../src/lib/exportCells';
 const db=new PGlite();const auth=(id:number)=>`00000000-0000-4000-8000-${String(id).padStart(12,'0')}`;let keyIndex=1;const key=()=>`f0000000-0000-4000-8000-${String(keyIndex++).padStart(12,'0')}`;
 async function scalar(sql:string,args:unknown[]=[]):Promise<any>{const result=await db.query(sql,args);return Object.values(result.rows[0]??{})[0];}
 async function user(id:number){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[auth(id)]);await db.exec('set role authenticated');}
-let date:string,due:string,month:string,request:number,account:number,second:number,firstProof:number,paidAt:string,disbursementKey:string,refund:number;
+let date:string,due:string,month:string,request:number,account:number,second:number,firstProof:number,paidAt:string,disbursementKey:string;
 async function createRequest(amount='100.35',payee:number|null=null){return scalar('select charm.finance_save_request($1,null,1,$2,\'Client delivery\',$3,$4,$5)',[key(),amount,date,due,payee]);}
 async function proof(id:number,kind:string,actor:number){const path=`requests/${id}/${kind}/${actor}/${key()}.pdf`;await db.query("insert into storage.objects(bucket_id,name) values('charm-finance',$1)",[path]);return scalar('select charm.finance_attach_document($1,$2,$3)',[id,kind,path]);}
 beforeAll(async()=>{
@@ -60,33 +60,43 @@ describe.sequential('Integrated finance controls in PostgreSQL',()=>{
  it('requires evidence and confirmation, supports partial payments and rejects conflicting retries',async()=>{
   await user(4);paidAt=await scalar('select now()::text');firstProof=await proof(request,'payment',4);disbursementKey=key();
   await expect(db.query("select charm.finance_disburse($1,$2,$3,'30.10','PART-1',$4,$5,false)",[key(),request,account,paidAt,firstProof])).rejects.toThrow('paymentConfirmationRequired');
-  await expect(db.query("select charm.finance_disburse($1,$2,$3,'30.10','PART-1',$4,999,true)",[key(),request,account,paidAt])).rejects.toThrow('proofRequired');
+  await expect(db.query("select charm.finance_disburse($1,$2,$3,'30.10','PART-1',$4,999,true)",[key(),request,account,paidAt])).rejects.toThrow('invalid');
   const id=await scalar("select charm.finance_disburse($1,$2,$3,'30.10','PART-1',$4,$5,true)",[disbursementKey,request,account,paidAt,firstProof]);
   expect(await scalar("select charm.finance_disburse($1,$2,$3,'30.10','PART-1',$4,$5,true)",[disbursementKey,request,account,paidAt,firstProof])).toBe(id);
   await expect(db.query("select charm.finance_disburse($1,$2,$3,'30.11','PART-1',$4,$5,true)",[disbursementKey,request,account,paidAt,firstProof])).rejects.toThrow('duplicateConflict');
   const p2=await proof(request,'payment',4);await expect(db.query("select charm.finance_disburse($1,$2,$3,'61.00','OVER',now(),$4,true)",[key(),request,account,p2])).rejects.toThrow('overpayment');
   await db.query("select charm.finance_disburse($1,$2,$3,'60.10','PART-2',now(),$4,true)",[key(),request,account,p2]);
-  expect((await scalar('select charm.finance_detail($1)',[request])).request.paid).toBe('90.20');expect((await scalar('select charm.finance_detail($1)',[request])).request.status).toBe('paid');
+  expect((await scalar('select charm.finance_detail($1)',[request])).request.paid).toBe('90.20');expect((await scalar('select charm.finance_detail($1)',[request])).request.status).toBe('closed');
  });
- it('outstanding drilldown includes older balances and payment queues move immediately after confirmation',async()=>{
+ it('keeps payment queues inside the date range and reports what is still unpaid',async()=>{
   await user(4);const waiting=await scalar("select charm.finance_register('requests',$1,$2,'awaiting_payment',null,1)",[date,due]);expect(waiting.total).toBe(1);expect(waiting.rows[0].id).toBe(second);
-  const old=await scalar("select charm.finance_register('requests','2020-01-01','2020-01-31','outstanding',null,1)");expect(old.rows.some((row:any)=>row.id===request&&row.outstanding==='90.20')).toBe(true);
-  await user(6);expect((await scalar("select charm.finance_register('requests','2020-01-01','2020-01-31','outstanding',null,1)")).total).toBe(0);
+  const all=await scalar("select charm.finance_register('requests',$1,$2,'',null,1)",[date,due]);
+  expect(all.rows.some((row:any)=>row.id===second&&row.outstanding==='5.00')).toBe(true);
+  expect(all.rows.some((row:any)=>row.id===request&&row.status==='closed'&&row.outstanding==='0.00')).toBe(true);
+  await user(6);expect((await scalar("select charm.finance_register('requests',$1,$2,'',null,1)",[date,due])).total).toBe(0);
  });
  it('blocks another outstanding advance and records durable, recipient-scoped notifications',async()=>{
-  await user(4);const doc=await proof(second,'payment',4);await expect(db.query("select charm.finance_disburse($1,$2,$3,'5.00','NEXT',now(),$4,true)",[key(),second,account,doc])).rejects.toThrow('advanceOutstanding');
-  await user(2);expect(await scalar("select count(*)::int from charm.finance_notifications where event='financeDisbursed'")).toBe(2);expect(await scalar('select count(*)::int from charm.finance_notifications where recipient_id<>2')).toBe(0);
-  await db.query('select charm.finance_mark_read(null)');expect(await scalar('select count(*)::int from charm.finance_notifications where read_at is null')).toBe(0);
+  await user(2);const extra=await createRequest('7.00');await db.query('select charm.finance_submit_request($1)',[extra]);await user(1);await db.query("select charm.finance_review_request($1,'approved',null,'7.00')",[extra]);
+  await user(4);const partProof=await proof(extra,'payment',4);await db.query("select charm.finance_disburse($1,$2,$3,'2.00','FLOAT-1',now(),$4,true)",[key(),extra,account,partProof]);
+  await user(2);const follow=await createRequest('3.00');await db.query('select charm.finance_submit_request($1)',[follow]);await user(1);await db.query("select charm.finance_review_request($1,'approved',null,'3.00')",[follow]);
+  await user(4);await expect(db.query("select charm.finance_disburse($1,$2,$3,'3.00','FLOAT-2',now(),null,true)",[key(),follow,account])).rejects.toThrow('advanceOutstanding');
+  // Paying the remaining float closes the advance, which releases the next one.
+  const finalProof=await proof(extra,'payment',4);await db.query("select charm.finance_disburse($1,$2,$3,'','FLOAT-3',now(),$4,true)",[key(),extra,account,finalProof]);
+  expect(await scalar("select status from charm.finance_requests where id=$1",[extra])).toBe('closed');
+  await db.query("select charm.finance_disburse($1,$2,$3,'3.00','FLOAT-4',now(),null,true)",[key(),follow,account]);
+  await user(2);expect(await scalar("select count(distinct split_part(event_key,':',2))::int from charm.finance_notifications where event='financeDisbursed'")).toBe(5);
+  expect(await scalar("select count(*)::int from charm.finance_notifications where event='financeDisbursed' and recipient_id=2")).toBe(5);
+  expect(await scalar("select count(*)::int from charm.finance_notifications n where n.event='financeDisbursed' and n.recipient_id not in (select id from charm.users where role='admin' or id=2)")).toBe(0);
+  await db.query('select charm.finance_mark_read(null)');expect(await scalar('select count(*)::int from charm.finance_notifications where read_at is null and recipient_id=2')).toBe(0);
   await user(3);expect(await scalar('select count(*)::int from charm.finance_requests')).toBe(0);await expect(db.query('select charm.finance_detail($1)',[request])).rejects.toThrow('forbidden');
  });
- it('checks receipt totals and refund confirmation before closing a fully settled advance',async()=>{
-  await user(2);const expenseProof=await proof(request,'receipt',2);const expense=await scalar("select charm.finance_submit_accountability($1,$2,'expense','80.00','Delivery expenses',$3,null,null)",[key(),request,expenseProof]);
-  const refundProof=await proof(request,'refund',2);await expect(db.query("select charm.finance_submit_accountability($1,$2,'refund','11.00','Unused money',$3,'REFUND-1',$4)",[key(),request,refundProof,account])).rejects.toThrow('overpayment');
-  refund=await scalar("select charm.finance_submit_accountability($1,$2,'refund','10.20','Unused money',$3,'REFUND-1',$4)",[key(),request,refundProof,account]);
-  await user(4);await expect(db.query("select charm.finance_close_request($1,'Settled')",[request])).rejects.toThrow('advanceOutstanding');await db.query("select charm.finance_review_accountability($1,true,null,false)",[expense]);
-  await expect(db.query('select charm.finance_review_accountability($1,true,null,false)',[refund])).rejects.toThrow('paymentConfirmationRequired');await db.query('select charm.finance_review_accountability($1,true,null,true)',[refund]);await db.query("select charm.finance_close_request($1,'Settled')",[request]);
+ it('closes a fully disbursed advance without accountability and keeps the retired receipt desk unusable',async()=>{
+  await user(2);await expect(db.query("select charm.finance_submit_accountability($1,$2,'expense','80.00','Delivery expenses',null,null,null)",[key(),request])).rejects.toThrow('permission denied');
+  await user(4);await expect(db.query("select charm.finance_close_request($1,'Settled')",[request])).rejects.toThrow('financeLocked');
   expect((await scalar('select charm.finance_detail($1)',[request])).request.outstanding).toBe('0.00');await expect(db.query("select charm.finance_disburse($1,$2,$3,'1.00','CLOSED',now(),$4,true)",[key(),request,account,firstProof])).rejects.toThrow('financeLocked');
-  expect((await scalar("select charm.finance_register('budgets',$1,$2,'',null,1)",[month,due])).rows[0].committed).toBe('85.00');
+  // Every payment made above is one cashbook movement, reported once for the whole company.
+  const cash=await scalar("select charm.finance_register('cashbook',$1,$2,'',null,1)",[paidAt.slice(0,10),due]);
+  expect(cash.rows.filter((row:any)=>/^(PART|FLOAT)-/.test(row.reference)).map((row:any)=>row.reference).sort()).toEqual(['FLOAT-1','FLOAT-3','FLOAT-4','PART-1','PART-2']);
   await db.exec('reset role');await expect(db.query("delete from charm.finance_ledger where request_id=$1",[request])).rejects.toThrow('financeImmutable');await expect(db.query('update charm.finance_disbursements set amount=1 where request_id=$1',[request])).rejects.toThrow('financeImmutable');
  });
  it('enforces exact statement matching, duplicate references and insufficient funds',async()=>{
@@ -107,15 +117,18 @@ describe.sequential('Integrated finance controls in PostgreSQL',()=>{
   for(const id of [6,7]){await user(id);expect(await scalar('select count(*)::int from charm.finance_requests')).toBe(0);await expect(db.query('select charm.finance_detail($1)',[request])).rejects.toThrow('forbidden');await expect(db.query("select charm.finance_configure($1,'category','{\"name\":\"X\"}')",[key()])).rejects.toThrow('forbidden');await expect(db.query('delete from charm.finance_requests')).rejects.toThrow();}
  });
  it('supplier payouts require Admin approval and the same officer can complete payment and preserve payee snapshots',async()=>{
-  await user(5);const supplier=await scalar("select charm.finance_configure($1,'payee',$2)",[key(),JSON.stringify({name:'Verified Supplier',details:'Verified supplier bank account'})]);await user(4);const id=await createRequest('40.00',supplier);await db.query('select charm.finance_submit_request($1)',[id]);await expect(db.query("select charm.finance_review_request($1,'approved',null,'40.00')",[id])).rejects.toThrow('forbidden');await user(1);await db.query("select charm.finance_review_request($1,'approved',null,'40.00')",[id]);await user(4);const doc=await proof(id,'payment',4);await db.query("select charm.finance_disburse($1,$2,$3,'40.00','SUPPLIER-1',now(),$4,true)",[key(),id,account,doc]);await db.query("select charm.finance_close_request($1,'Supplier paid in full')",[id]);expect((await scalar('select charm.finance_detail($1)',[id])).payments[0].payee_snapshot.name).toBe('Verified Supplier');
+  await user(5);const supplier=await scalar("select charm.finance_configure($1,'payee',$2)",[key(),JSON.stringify({name:'Verified Supplier',details:'Verified supplier bank account'})]);await user(4);const id=await createRequest('40.00',supplier);await db.query('select charm.finance_submit_request($1)',[id]);await expect(db.query("select charm.finance_review_request($1,'approved',null,'40.00')",[id])).rejects.toThrow('forbidden');await user(1);await db.query("select charm.finance_review_request($1,'approved',null,'40.00')",[id]);await user(4);const doc=await proof(id,'payment',4);await db.query("select charm.finance_disburse($1,$2,$3,'40.00','SUPPLIER-1',now(),$4,true)",[key(),id,account,doc]);expect(await scalar("select status from charm.finance_requests where id=$1",[id])).toBe('closed');expect((await scalar('select charm.finance_detail($1)',[id])).payments[0].payee_snapshot.name).toBe('Verified Supplier');
  });
  it('closes fully disbursed direct company expenses without accountability while preserving their audit trail',async()=>{
+  const currentMonth=await scalar("select (date_trunc('month',now() at time zone 'Africa/Nairobi'))::date::text");
+  await user(5);await db.query("select charm.finance_configure($1,'budget',$2)",[key(),JSON.stringify({category_id:1,month:currentMonth,amount:'1000.00'})]);
   await user(4);const expense=await scalar("select charm.finance_record_expense($1,null,1,null,(now() at time zone 'Africa/Nairobi')::date,'Office supplies','Local shop',null,null,'M-Pesa',$2,true)",[key(),JSON.stringify([{description:'Paper',quantity:1,unit_price:'10.00',discount:'0',tax:'0'}])]);
   await user(1);await db.query("select charm.finance_review_request($1,'approved',null,'10.00')",[expense]);
   await user(4);const evidence=await proof(expense,'payment',4);await db.query("select charm.finance_disburse($1,$2,$3,'10.00','OFFICE-EXP-1',now(),$4,true)",[key(),expense,account,evidence]);
   const detail=await scalar('select charm.finance_detail($1)',[expense]);
-  expect(detail.request.status).toBe('closed');expect(detail.request.paid).toBe('10.00');expect(detail.accountability).toEqual([]);
-  expect(detail.payments).toHaveLength(1);expect(detail.history.some((event:any)=>event.action==='financeDisbursed'&&event.details.auto_closed===true)).toBe(true);
+  expect(detail.request.status).toBe('closed');expect(detail.request.paid).toBe('10.00');
+  expect(await scalar("select count(*)::int from charm.finance_accountability where request_id=$1",[expense])).toBe(0);
+  expect(detail.payments).toHaveLength(1);expect(detail.history.some((event:any)=>event.action==='financeDisbursed'&&event.details.status==='closed')).toBe(true);
   await expect(db.query("select charm.finance_disburse($1,$2,$3,'1.00','OFFICE-EXP-2',now(),$4,true)",[key(),expense,account,evidence])).rejects.toThrow('financeLocked');
  });
  it('integrates customer receipts once, assigns confirmed funds and waits for a real statement to reconcile',async()=>{
@@ -128,13 +141,19 @@ describe.sequential('Integrated finance controls in PostgreSQL',()=>{
   await user(5);await db.query("select charm.finance_configure($1,'budget',$2)",[key(),JSON.stringify({category_id:7,month,amount:'100.00'})]);await user(1);await db.query("select charm.finance_review_request($1,'approved',null,'25.00')",[linked]);expect(await scalar('select status from charm.expenses where id=$1',[expense])).toBe('approved');expect((await scalar('select charm.finance_detail($1)',[linked])).request.paid).toBe('0.00');
   await user(2);const rejected=await scalar("select charm.submit_record($1,'expenses',$2,$3,'10.00','Legacy rejected',null)",[key(),date,client]);await user(1);await db.query("select charm.review_record('expenses',$1,false)",[rejected]);expect(await scalar('select status from charm.finance_requests where source_expense_id=$1',[rejected])).toBe('rejected');
  });
- it('reconciles a refund against its actual bank date when Finance reviews it later',async()=>{
+ it('reconciles a historical payment against its actual bank date when Finance confirms it later',async()=>{
   await db.exec('reset role');const dates=await scalar("select jsonb_build_object('fund',now()-interval '2 days','approval',now()-interval '3 days','refund',((now() at time zone 'Africa/Nairobi')::date-1)::text,'month',date_trunc('month',(now()-interval '2 days') at time zone 'Africa/Nairobi')::date::text)");
   await user(5);const budget=await scalar("select charm.finance_configure($1,'budget',$2)",[key(),JSON.stringify({category_id:1,month:dates.month,amount:'1000.00'})]);await db.query("select charm.finance_configure($1,'payee',$2)",[key(),JSON.stringify({staff_id:3,name:'Person 3',details:'Verified historical recipient'})]);
   // Existing approved historical request fixture; the following financial actions use real APIs.
   await db.exec('reset role');const old=await scalar("insert into charm.finance_requests(owner_id,kind,category_id,amount,approved_amount,purpose,required_date,accountability_due,status,approved_by,approved_at,budget_id) values(3,'staff',1,15,15,'Earlier advance',($1::timestamptz at time zone 'Africa/Nairobi')::date,$2,'approved',1,$3,$4) returning id",[dates.fund,due,dates.approval,budget]);
-  await user(4);const paidProof=await proof(old,'payment',4);await db.query("select charm.finance_disburse($1,$2,$3,'15.00','OLDER-ADVANCE',$4,$5,true)",[key(),old,account,dates.fund,paidProof]);await user(3);const returnedProof=await proof(old,'refund',3);const returned=await scalar("select charm.finance_submit_accountability($1,$2,'refund','15.00','Unused funds',$3,'OLDER-REFUND',$4,$5)",[key(),old,returnedProof,account,dates.refund]);await user(4);await db.query('select charm.finance_review_accountability($1,true,null,true)',[returned]);
-  const line=await scalar("select charm.finance_statement($1,$2,'OLDER-REFUND','in','15.00',$3)",[key(),account,dates.refund]);const ledger=await scalar('select id from charm.finance_ledger where accountability_id=$1',[returned]);expect(await scalar('select ledger_id from charm.finance_statement_lines where id=$1',[line])).toBe(ledger);expect(await scalar("select (occurred_at at time zone 'Africa/Nairobi')::date::text from charm.finance_cashbook where id=$1",[ledger])).toBe(dates.refund);
+  await user(4);const paidProof=await proof(old,'payment',4);await db.query("select charm.finance_disburse($1,$2,$3,'15.00','OLDER-ADVANCE',$4,$5,true)",[key(),old,account,dates.fund,paidProof]);
+  // A bank line carrying the same reference, amount, direction and day reconciles itself on import,
+  // and the cashbook keeps the day the money actually moved rather than the review date.
+  const line=await scalar("select charm.finance_statement($1,$2,'OLDER-ADVANCE','out','15.00',$3)",[key(),account,await scalar('select ($1::timestamptz at time zone $2)::date::text',[dates.fund,'Africa/Nairobi'])]);
+  const ledger=await scalar("select id from charm.finance_ledger where reference='OLDER-ADVANCE'");
+  expect(await scalar('select ledger_id from charm.finance_statement_lines where id=$1',[line])).toBe(ledger);
+  expect(await scalar("select (occurred_at at time zone 'Africa/Nairobi')::date::text from charm.finance_cashbook where id=$1",[ledger])).toBe(await scalar('select ($1::timestamptz at time zone $2)::date::text',[dates.fund,'Africa/Nairobi']));
+  expect(await scalar("select status from charm.finance_requests where id=$1",[old])).toBe('closed');
  });
  it('records one company expense and reports it once through every downstream register',async()=>{
   const today=await scalar("select ((now() at time zone 'Africa/Nairobi')::date)::text");const tomorrow=await scalar("select ((now() at time zone 'Africa/Nairobi')::date+1)::text");const current=today.slice(0,7)+'-01';
@@ -181,7 +200,7 @@ describe.sequential('Integrated finance controls in PostgreSQL',()=>{
   expect(await scalar('select count(*)::int from charm.finance_expense_lines where request_id=$1',[draft])).toBe(1);
   expect(await scalar('select count(*)::int from charm.finance_expense_lines where classification=$1 and request_id=$2',['advance',draft])).toBe(0);
   // A posting in the legacy operating book adopts the same identity instead of becoming a second expense.
-  const entry=await scalar("select charm.finance_record_operating_entry('expense','operational','250.00',$1,'Generator servicing','GEN-1',$2)",[today,account]);
+  const entry=await scalar("select charm.finance_record_operating_entry('expense','operational','250.00',$1,'Generator servicing','GEN-1',$2,'Maintenance')",[today,account]);
   const linked=await scalar('select request_id from charm.finance_operating_entries where id=$1',[entry]);
   expect(linked).toBeTruthy();
   expect(await scalar("select jsonb_build_object('kind',kind,'status',status,'source_type',source_type,'approved_amount',approved_amount::text,'paid_count',(select count(*) from charm.finance_expense_lines where request_id=charm.finance_requests.id)) from charm.finance_requests where id=$1",[linked])).toEqual({kind:'expense',status:'paid',source_type:'operating',approved_amount:'250.00',paid_count:1});

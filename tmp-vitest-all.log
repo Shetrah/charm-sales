@@ -1,0 +1,329 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/WEBSITES/charm-sales[39m
+
+ [31m❯[39m tests/migration.test.ts [2m([22m[2m22 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 4518[2mms[22m[39m
+     [32m✓[39m preserves 48 variants, null quotation prices and source discrepancies[32m 29[2mms[22m[39m
+     [32m✓[39m enforces row ownership, hides passwords and forbids direct writes[32m 41[2mms[22m[39m
+[31m     [31m×[31m lets each staff member update only their own profile through the audited RPC[39m[32m 32[2mms[22m[39m
+     [32m✓[39m creates exact multi-line orders and protects concurrent retry payload identity[32m 90[2mms[22m[39m
+[31m     [31m×[31m refuses order submission without a complete, submitted and reviewed contract[39m[32m 51[2mms[22m[39m
+[31m     [31m×[31m requires admin approval, counts pending as zero and records approvals atomically[39m[32m 46[2mms[22m[39m
+     [32m✓[39m pending payments leave balances unchanged and verified partial payments never increase sales[32m 84[2mms[22m[39m
+     [32m✓[39m blocks approval of own orders, payments and expense requests[32m 102[2mms[22m[39m
+     [32m✓[39m uses Nairobi confirmation boundaries and retains sales history after client assignment[32m 70[2mms[22m[39m
+     [32m✓[39m enforces private uploads and immutable verified payment evidence[32m 57[2mms[22m[39m
+     [32m✓[39m rejects invalid GPS, supports delayed idempotent batches and blocks other routes[32m 65[2mms[22m[39m
+     [32m✓[39m blocks inactive accounts and unmapped authenticated users[32m 21[2mms[22m[39m
+[31m     [31m×[31m links legacy accounts only through the service role and preserves their ID and role[39m[32m 30[2mms[22m[39m
+     [32m✓[39m edits staff securely without changing historical attribution and exposes exact admin profile metrics[32m 48[2mms[22m[39m
+     [32m✓[39m captures client coordinates only for the owner or administrator[32m 23[2mms[22m[39m
+     [32m✓[39m only admins can manage staff and nobody can deactivate or delete their own account[32m 17[2mms[22m[39m
+     [32m✓[39m requires consent, records GPS exceptions, enforces one active visit and requires a unique complete report to close[32m 116[2mms[22m[39m
+     [32m✓[39m builds traceable management reports with freshness, versions and narrative fallback[32m 169[2mms[22m[39m
+     [32m✓[39m deactivates and reactivates staff without changing ownership or financial history[32m 29[2mms[22m[39m
+     [32m✓[39m deletes staff from the directory while retaining every historical record and blocking reactivation[32m 52[2mms[22m[39m
+     [32m✓[39m uses exact cents without multiplying carton size[32m 1[2mms[22m[39m
+     [32m✓[39m provides English and Simplified Chinese for every defined interface key[32m 129[2mms[22m[39m
+ [31m❯[39m tests/logistics-desk.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 4525[2mms[22m[39m
+     [32m✓[39m assigns the fulfilment role through the staff editor and rejects unknown roles[32m 48[2mms[22m[39m
+     [32m✓[39m opens the order book, clients, colleagues and deliveries to the desk only[32m 60[2mms[22m[39m
+     [32m✓[39m checks stock per order line and never lets two orders spend the same bottles[32m 32[2mms[22m[39m
+     [32m✓[39m refuses production work that the store already covers or that the desk does not own[32m 43[2mms[22m[39m
+     [32m✓[39m schedules exactly the shortfall, flags the order as under production and tells only the owner and admins[32m 62[2mms[22m[39m
+     [32m✓[39m plans a delivery for another salesperson’s order and clears the production flag[32m 75[2mms[22m[39m
+     [32m✓[39m will not queue production while a delivery is already on the road[32m 65[2mms[22m[39m
+     [32m✓[39m serves documents and the ledger to the desk across the whole order book[32m 31[2mms[22m[39m
+     [32m✓[39m stores identity photos only for the person or an administrator and demands a real upload[32m 81[2mms[22m[39m
+     [32m✓[39m keeps product imagery writable by the desk and readable in the catalogue[32m 67[2mms[22m[39m
+[31m     [31m×[31m routes a newly confirmed order to the desk, its owner and finance but not to other salespeople[39m[32m 37[2mms[22m[39m
+ [31m❯[39m tests/people.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 3891[2mms[22m[39m
+[31m     [31m×[31m assigns stable staff codes and keeps them on new staff[39m[32m 70[2mms[22m[39m
+     [32m✓[39m records dated client ownership changes and lifecycle decisions[32m 82[2mms[22m[39m
+     [32m✓[39m derives attendance from verified visits and supports audited corrections[32m 81[2mms[22m[39m
+     [32m✓[39m routes leave through submission, balance checks, approval and attendance[32m 50[2mms[22m[39m
+     [32m✓[39m snapshots commission rates per order and preserves history when rules change[32m 128[2mms[22m[39m
+ [31m❯[39m tests/travel.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 4188[2mms[22m[39m
+     [32m✓[39m creates and submits an itinerary without creating a travel request and never counts planning as a visit[32m 176[2mms[22m[39m
+[31m     [31m×[31m requires an authorized administrator, records the decision and notifies only the requester and approver[39m[32m 88[2mms[22m[39m
+     [32m✓[39m sends a material change on an approved itinerary back for reapproval and restores the linked status[32m 56[2mms[22m[39m
+     [32m✓[39m links a saved visit to the planned stop and separates estimated, approved and actual amounts[32m 77[2mms[22m[39m
+     [32m✓[39m routes a policy-threshold request through finance and notifies finance once[32m 63[2mms[22m[39m
+     [32m✓[39m uses half-open Kenyan midnight and Monday-based reporting boundaries[32m 78[2mms[22m[39m
+ [31m❯[39m tests/notifications.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 3769[2mms[22m[39m
+[31m     [31m×[31m sends a new order only to the approver[39m[32m 33[2mms[22m[39m
+     [32m✓[39m informs the owner and fulfilment desk when an order is confirmed, without copying unrelated staff[32m 17[2mms[22m[39m
+     [32m✓[39m routes a pending payment to admin and finance only[32m 17[2mms[22m[39m
+[31m     [31m×[31m keeps field visits and daily reports with the person who logged them[39m[32m 25[2mms[22m[39m
+[31m     [31m×[31m tells only the salespeople still waiting for a production lot when a batch is released[39m[32m 70[2mms[22m[39m
+[90mstderr[2m | tests/staff-onboarding.test.ts[2m > [22m[2mAdmin temporary-password onboarding Edge handler[2m > [22m[2mcreates an immediately usable Auth account and links it without sending invitations
+[22m[39m[add-staff] Failed to set must_change_password flag for user [33m42[39m TypeError: service.from is not a function
+    at eval (eval at setup (D:/WEBSITES/charm-sales/tests/staff-onboarding.test.ts:16:2), <anonymous>:72:27)
+    at D:/WEBSITES/charm-sales/tests/staff-onboarding.test.ts:23:34
+    at [90mfile:///D:/WEBSITES/charm-sales/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:1903:20
+
+ [31m❯[39m tests/staff-onboarding.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 338[2mms[22m[39m
+[31m     [31m×[31m creates an immediately usable Auth account and links it without sending invitations[39m[32m 189[2mms[22m[39m
+     [32m✓[39m rejects non-admins, foreign origins, missing tokens and invalid roles/passwords before creation[32m 78[2mms[22m[39m
+     [32m✓[39m preserves existing accounts and never deletes an account after an uncertain linking response[32m 67[2mms[22m[39m
+ [32m✓[39m tests/search.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 3465[2mms[22m[39m
+ [32m✓[39m tests/pricing.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 4155[2mms[22m[39m
+ [32m✓[39m tests/logistics.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 3538[2mms[22m[39m
+ [32m✓[39m tests/documents.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 3815[2mms[22m[39m
+ [32m✓[39m tests/finance.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 5771[2mms[22m[39m
+     [33m[2m✓[22m[39m records one company expense and reports it once through every downstream register [33m 789[2mms[22m[39m
+ [32m✓[39m tests/insights.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/location.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/dates.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/errors.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 11 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/logistics-desk.test.ts[2m > [22mLogistics fulfilment desk[2m > [22mroutes a newly confirmed order to the desk, its owner and finance but not to other salespeople
+[31m[1mAssertionError[22m: expected [ 3, 5 ] to deeply equal [ 3, 4, 5 ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[2m    3,[22m
+[32m-   4,[39m
+[2m    5,[22m
+[2m  ][22m
+
+[36m [2m❯[22m tests/logistics-desk.test.ts:[2m250:54[22m[39m
+    [90m248|[39m   [35mawait[39m [34masSystem[39m(admin)[33m;[39m
+    [90m249|[39m   await db.exec("update charm.orders set status='confirmed',confirmed_…
+    [90m250|[39m   expect(await recipients('confirmed', 'orders', 5)).toEqual([3, 4, 5]…
+    [90m   |[39m                                                      [31m^[39m
+    [90m251|[39m   [35mawait[39m [34masUser[39m(desk)[33m;[39m
+    [90m252|[39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/migration.test.ts[2m > [22mSupabase PostgreSQL migration and permissions[2m > [22mlets each staff member update only their own profile through the audited RPC
+[31m[1mAssertionError[22m: expected +0 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m tests/migration.test.ts:[2m58:119[22m[39m
+    [90m 56|[39m   expect(await scalar('select phone from charm.users where id=2')).toB…
+    [90m 57|[39m   await expect(db.query("update charm.users set name='No direct write'…
+    [90m 58|[39m   expect(await scalar("select count(*)::int from charm.audit_logs wher…
+    [90m   |[39m                                                                                                                       [31m^[39m
+    [90m 59|[39m  })[33m;[39m
+    [90m 60|[39m  it('creates exact multi-line orders and protects concurrent retry pay…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/migration.test.ts[2m > [22mSupabase PostgreSQL migration and permissions[2m > [22mrefuses order submission without a complete, submitted and reviewed contract
+[31m[1mAssertionError[22m: promise resolved "{ rows: [ { …(1) } ], …(2) }" instead of rejecting[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- Error {[39m
+[32m-   "message": "rejected promise",[39m
+[31m+ {[39m
+[31m+   "affectedRows": 0,[39m
+[31m+   "fields": [[39m
+[31m+     {[39m
+[31m+       "dataTypeID": 2278,[39m
+[31m+       "name": "submit_order_draft",[39m
+[31m+     },[39m
+[31m+   ],[39m
+[31m+   "rows": [[39m
+[31m+     {[39m
+[31m+       "submit_order_draft": "",[39m
+[31m+     },[39m
+[31m+   ],[39m
+[2m  }[22m
+
+[36m [2m❯[22m tests/migration.test.ts:[2m79:70[22m[39m
+    [90m 77|[39m   await expect(db.query('select charm.submit_order_contract($1,$2,fals…
+    [90m 78|[39m   await expect(db.query('select charm.submit_order_contract($1,$2,true…
+    [90m 79|[39m   await expect(db.query('select charm.submit_order_draft($1)',[bare]))…
+    [90m   |[39m                                                                      [31m^[39m
+    [90m 80|[39m   [35mconst[39m path[33m=[39m[32m`orders/[39m[36m${[39mbare[36m}[39m[32m/[39m[36m${[39m[34mkey[39m()[36m}[39m[32m.png`[39m[33m;[39m
+    [90m 81|[39m   await db.query("insert into storage.objects(bucket_id,name) values('…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/migration.test.ts[2m > [22mSupabase PostgreSQL migration and permissions[2m > [22mrequires admin approval, counts pending as zero and records approvals atomically
+[31m[1mAssertionError[22m: promise resolved "{ …(3) }" instead of rejecting[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- Error {[39m
+[32m-   "message": "rejected promise",[39m
+[31m+ {[39m
+[31m+   "affectedRows": 0,[39m
+[31m+   "fields": [[39m
+[31m+     {[39m
+[31m+       "dataTypeID": 2278,[39m
+[31m+       "name": "approve_order",[39m
+[31m+     },[39m
+[31m+   ],[39m
+[31m+   "rows": [[39m
+[31m+     {[39m
+[31m+       "approve_order": "",[39m
+[31m+     },[39m
+[31m+   ],[39m
+[2m  }[22m
+
+[36m [2m❯[22m tests/migration.test.ts:[2m107:102[22m[39m
+    [90m105|[39m   expect((await scalar('select charm.monthly_summary($1)',[month])).mo…
+    [90m106|[39m   await expect(db.query('select charm.approve_order($1,true)',[order])…
+    [90m107|[39m   await asUser(admin);await expect(db.query('select charm.approve_orde…
+    [90m   |[39m                                                                                                      [31m^[39m
+    [90m108|[39m   await db.query('select charm.approve_order($1,true,null,true)',[orde…
+    [90m109|[39m   await expect(db.query('select charm.approve_order($1,true,null,true)…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/migration.test.ts[2m > [22mSupabase PostgreSQL migration and permissions[2m > [22mlinks legacy accounts only through the service role and preserves their ID and role
+[31m[1mAssertionError[22m: expected 'Sales A Updated' to be 'A' // Object.is equality[39m
+
+Expected: [32m"A"[39m
+Received: [31m"Sales A Updated"[39m
+
+[36m [2m❯[22m tests/migration.test.ts:[2m180:56[22m[39m
+    [90m178|[39m   expect(await scalar("select charm.link_staff($1,$2,'a@test.invalid',…
+    [90m179|[39m   await asUser(a);expect(await scalar('select role from charm.users'))…
+    [90m180|[39m   [34mexpect[39m([35mawait[39m [34mscalar[39m([32m'select name from charm.users'[39m))[33m.[39m[34mtoBe[39m([32m'A'[39m)[33m;[39m
+    [90m   |[39m                                                        [31m^[39m
+    [90m181|[39m   [35mawait[39m db[33m.[39m[34mexec[39m([32m'reset role;set role service_role'[39m)[33m;[39m
+    [90m182|[39m   await expect(db.query("select charm.link_staff($1,$2,'admin@test.inv…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/notifications.test.ts[2m > [22mNotification routing[2m > [22msends a new order only to the approver
+[31m[1mAssertionError[22m: expected 4 to be 5 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 5[39m
+[31m+ 4[39m
+
+[36m [2m❯[22m tests/notifications.test.ts:[2m67:31[22m[39m
+    [90m 65|[39m   await db.exec(`insert into charm.order_items(order_id,product_id,pro…
+    [90m 66|[39m    values(1,9301,'Liquid Soap 5L','bottle',3,100,300)`[39m)[33m;[39m
+    [90m 67|[39m   [34mexpect[39m([35mawait[39m [34mnotifyCount[39m())[33m.[39m[34mtoBe[39m(before [33m+[39m [34m1[39m)[33m;[39m
+    [90m   |[39m                               [31m^[39m
+    [90m 68|[39m   [34mexpect[39m([35mawait[39m [34mrecipients[39m([32m'orders'[39m[33m,[39m [32m'orders_submitted'[39m))[33m.[39m[34mtoEqual[39m([[34m1[39m])[33m;[39m
+    [90m 69|[39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/notifications.test.ts[2m > [22mNotification routing[2m > [22mkeeps field visits and daily reports with the person who logged them
+[31m[1mAssertionError[22m: expected 9 to be 8 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 8[39m
+[31m+ 9[39m
+
+[36m [2m❯[22m tests/notifications.test.ts:[2m94:31[22m[39m
+    [90m 92|[39m   await db.exec(`insert into charm.reports(submission_key,salesperson_…
+    [90m 93|[39m    values('90000000-0000-4000-8000-000000000104',2,current_date,1,'Two…
+    [90m 94|[39m   [34mexpect[39m([35mawait[39m [34mnotifyCount[39m())[33m.[39m[34mtoBe[39m(before)[33m;[39m
+    [90m   |[39m                               [31m^[39m
+    [90m 95|[39m   [34mexpect[39m([35mawait[39m [34mrecipients[39m([32m'visits'[39m[33m,[39m [32m'visits_submitted'[39m))[33m.[39m[34mtoEqual[39m([])[33m;[39m
+    [90m 96|[39m   [34mexpect[39m([35mawait[39m [34mrecipients[39m([32m'reports'[39m[33m,[39m [32m'reports_submitted'[39m))[33m.[39m[34mtoEqual[39m([])[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/notifications.test.ts[2m > [22mNotification routing[2m > [22mtells only the salespeople still waiting for a production lot when a batch is released
+[31m[1merror[22m: productionProductMappingRequired[39m
+[90m [2m❯[22m ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:[2m423:47[22m[39m
+[90m [2m❯[22m ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:[2m208:8[22m[39m
+[90m [2m❯[22m ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:[2m99:38[22m[39m
+[90m [2m❯[22m node_modules/@electric-sql/pglite/src/pglite.ts:[2m398:27[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:2619312[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:2620199[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:5288949[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:371926[22m[39m
+[90m [2m❯[22m invoke_v node_modules/@electric-sql/pglite/release/pglite.js:[2m9:426906[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:374043[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/people.test.ts[2m > [22mPeople, attendance, leave and commissions[2m > [22massigns stable staff codes and keeps them on new staff
+[31m[1merror[22m: update or delete on table "users" violates foreign key constraint "payroll_employees_source_user_id_fkey" on table "payroll_employees"[39m
+[90m [2m❯[22m ye.Ve node_modules/@electric-sql/pg-protocol/src/parser.ts:[2m423:47[22m[39m
+[90m [2m❯[22m ye.nt node_modules/@electric-sql/pg-protocol/src/parser.ts:[2m208:8[22m[39m
+[90m [2m❯[22m ye.parse node_modules/@electric-sql/pg-protocol/src/parser.ts:[2m99:38[22m[39m
+[90m [2m❯[22m node_modules/@electric-sql/pglite/src/pglite.ts:[2m398:27[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:2619312[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:2620199[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:5288949[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:371926[22m[39m
+[90m [2m❯[22m invoke_v node_modules/@electric-sql/pglite/release/pglite.js:[2m9:426906[22m[39m
+[90m [2m❯[22m null.<anonymous> wasm:/wasm/021d3ac6:[2m1:374043[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/staff-onboarding.test.ts[2m > [22mAdmin temporary-password onboarding Edge handler[2m > [22mcreates an immediately usable Auth account and links it without sending invitations
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called with arguments: [ 'link_staff', …(1) ][90m
+
+Received:
+
+[1m  1st vi.fn() call:
+
+[22m[33m@@ -2,10 +2,11 @@[90m
+[2m    "link_staff",[22m
+[2m    {[22m
+[2m      "p_actor": "admin-auth-id",[22m
+[2m      "p_auth": "new-auth-id",[22m
+[2m      "p_email": "new@test.invalid",[22m
+[31m+     "p_employment_type": null,[90m
+[2m      "p_name": "New employee",[22m
+[2m      "p_role": "finance_officer",[22m
+[2m      "p_staff_code": "TEST-001",[22m
+[2m    },[22m
+[2m  ][22m
+[31m[90m
+
+Number of calls: [1m1[22m
+[31m[39m
+[36m [2m❯[22m tests/staff-onboarding.test.ts:[2m25:17[22m[39m
+    [90m 23|[39m   const s=setup();const response=await s.send(staff);expect(response.s…
+    [90m 24|[39m   expect(s.createUser).toHaveBeenCalledWith({email:staff.email,passwor…
+    [90m 25|[39m   expect(s.rpc).toHaveBeenCalledWith('link_staff',{p_actor:'admin-auth…
+    [90m   |[39m                 [31m^[39m
+    [90m 26|[39m   expect(s.rpc.mock.calls.some(call=>JSON.stringify(call).includes(sta…
+    [90m 27|[39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/travel.test.ts[2m > [22mField travel & planning[2m > [22mrequires an authorized administrator, records the decision and notifies only the requester and approver
+[31m[1mAssertionError[22m: expected 1 to be +0 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 0[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m tests/travel.test.ts:[2m101:114[22m[39m
+    [90m 99|[39m   expect(await scalar("select count(*)::int from charm.finance_notific…
+    [90m100|[39m   expect(await scalar("select count(*)::int from charm.finance_notific…
+    [90m101|[39m   expect(await scalar('select count(*)::int from charm.finance_request…
+    [90m   |[39m                                                                                                                  [31m^[39m
+    [90m102|[39m  })[33m;[39m
+    [90m103|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m6 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (15)[39m
+[2m      Tests [22m [1m[31m11 failed[39m[22m[2m | [22m[1m[32m103 passed[39m[22m[90m (114)[39m
+[2m   Start at [22m 11:48:48
+[2m   Duration [22m 49.37s[2m (transform 725ms, setup 0ms, import 2.47s, tests 42.03s, environment 4ms)[22m
+

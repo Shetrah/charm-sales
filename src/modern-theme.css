@@ -1552,4 +1552,4 @@ dialog[open]{position:fixed;inset:0;margin:auto;transform:none;}
 .dynamic-button-icon{position:relative;display:inline-grid;place-items:center;width:15px;height:15px;flex:none;overflow:hidden;}
 .dynamic-button-text{position:relative;display:inline-grid;min-width:0;max-width:100%;overflow:visible;vertical-align:middle;}
 .dynamic-button-text>span{grid-area:1/1;max-width:100%;white-space:inherit;overflow-wrap:inherit;}
-.dynamic-button-measure{position:absolute;top:0;left:0;display:inline-flex;align-items:center;gap:.375rem;visibility:hidden;pointer-events:none;white-space:nowrap;}
+.dynamic-button-measure{position:absolute;top:0;left:0;right:auto;width:max-content;max-width:none;display:inline-flex;align-items:center;gap:.375rem;visibility:hidden;pointer-events:none;white-space:nowrap;}

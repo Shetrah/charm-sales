@@ -1154,3 +1154,74 @@
   .wr-review-panel { padding:20px 16px; }
   .wr-detail-row { grid-template-columns:100px 1fr; }
 }
+
+/* ─── Salesperson Application / Approval pages ───────────────────── */
+.saa-page { font-size: 12px; }
+.saa-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+.saa-title { margin:4px 0 6px; font-size:clamp(20px,1.9vw,28px); font-weight:820; letter-spacing:-.04em; }
+.saa-subtitle { margin:0; color:var(--cm-muted); font-size:12px; max-width:64ch; line-height:1.6; }
+
+/* KPI strip */
+.saa-kpi-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+.saa-kpi-card { display:flex; flex-direction:column; gap:3px; padding:14px 16px; border:1px solid var(--cm-border); border-radius:14px; background:var(--cm-surface); box-shadow:var(--cm-elev-1); }
+.saa-kpi-label { display:flex; align-items:center; gap:5px; color:var(--cm-muted); font-size:10.5px; font-weight:650; }
+.saa-kpi-value { font-size:clamp(20px,1.8vw,26px); font-weight:800; letter-spacing:-.03em; color:var(--cm-text); line-height:1.1; }
+.saa-kpi-sub { color:var(--cm-muted); font-size:9.5px; }
+.saa-kpi-active .saa-kpi-value { color:var(--cm-teal); }
+.saa-kpi-linked .saa-kpi-value { color:var(--cm-violet); }
+.saa-kpi-inactive .saa-kpi-value { color:var(--cm-muted); }
+
+/* Filters */
+.saa-filters { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:12px; }
+.saa-search { display:flex; align-items:center; gap:6px; min-height:32px; padding:0 10px; border-radius:20px; border:1px solid var(--cm-border); background:var(--cm-surface); flex:1; min-width:160px; max-width:260px; }
+.saa-search svg { color:var(--cm-muted); flex:0 0 auto; }
+.saa-search input { border:0; outline:0; background:transparent; font-size:12px; color:var(--cm-text); width:100%; }
+.saa-select { min-height:32px; padding:0 9px; border-radius:20px; border:1px solid var(--cm-border); background:var(--cm-surface); color:var(--cm-text); font-size:11.5px; cursor:pointer; }
+.saa-manage-link { display:inline-flex; align-items:center; gap:4px; padding:6px 12px; border-radius:20px; border:1px solid var(--cm-violet-2); background:var(--cm-violet-soft); color:var(--cm-violet); font-size:11px; font-weight:650; text-decoration:none; white-space:nowrap; margin-left:auto; }
+.saa-manage-link:hover { background:var(--cm-violet); color:#fff; }
+.saa-toast { margin-bottom:10px; }
+
+/* Table */
+.saa-table-card { padding:0; overflow:hidden; }
+.saa-loading, .saa-error { padding:24px; }
+.saa-empty { padding:40px 24px; text-align:center; }
+.saa-table td, .saa-table th { font-size:12px; }
+.saa-row-inactive { opacity:.65; }
+.saa-row-inactive td:first-child { opacity:1; }
+.saa-name-cell { display:flex; align-items:center; gap:9px; }
+.saa-avatar { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:var(--cm-violet-soft); color:var(--cm-violet); font-size:11px; font-weight:760; flex:0 0 auto; }
+.saa-name-cell strong { font-size:12px; font-weight:650; display:block; }
+.saa-email { color:var(--cm-muted); font-size:10.5px; font-weight:400; }
+.saa-code { font-family:monospace; font-size:11px; background:var(--cm-surface-2); padding:2px 5px; border-radius:5px; border:1px solid var(--cm-border); }
+.saa-contact-cell { font-size:11.5px; }
+
+/* Status + account badges */
+.saa-status-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:20px; font-size:10.5px; font-weight:700; }
+.saa-status-badge.active { background:var(--cm-teal-soft); color:var(--cm-teal); }
+.saa-status-badge.inactive { background:var(--cm-hover); color:var(--cm-muted); }
+.saa-account-badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:10px; font-weight:650; }
+.saa-account-badge.linked { background:var(--cm-violet-soft); color:var(--cm-violet); }
+.saa-account-badge.unlinked { background:var(--cm-hover); color:var(--cm-muted); }
+.saa-emp-badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:10px; font-weight:700; }
+.saa-emp-badge.full { background:var(--cm-teal-soft); color:var(--cm-teal); }
+.saa-emp-badge.part { background:var(--cm-amber-soft); color:var(--cm-amber); }
+
+/* Detail + edit dialogs */
+.saa-detail-grid { display:flex; flex-direction:column; gap:0; margin-bottom:4px; }
+.saa-detail-row { display:grid; grid-template-columns:130px 1fr; gap:6px 12px; padding:8px 0; border-bottom:1px solid var(--cm-border); font-size:12px; }
+.saa-detail-row:last-child { border-bottom:0; }
+.saa-detail-row dt { color:var(--cm-muted); font-weight:650; }
+.saa-detail-row dd { margin:0; color:var(--cm-text); overflow-wrap:anywhere; }
+.saa-edit-info { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border-radius:10px; background:var(--cm-surface-2); border:1px solid var(--cm-border); margin-bottom:14px; }
+.saa-edit-info strong { font-size:13px; font-weight:720; }
+.saa-edit-info span { font-size:11px; color:var(--cm-muted); }
+.saa-edit-note { font-size:11px; color:var(--cm-muted); line-height:1.5; margin:4px 0 8px; padding:8px 10px; border-radius:9px; background:var(--cm-surface-2); border-left:3px solid var(--cm-violet-2); }
+.saa-action-error { display:flex; align-items:center; gap:6px; padding:7px 10px; border-radius:9px; background:color-mix(in srgb,#ef4444 12%,transparent); color:#dc2626; font-size:11.5px; margin-bottom:6px; }
+
+@media (max-width:1100px) { .saa-kpi-strip { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:760px) {
+  .saa-kpi-strip { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .saa-filters { gap:5px; }
+  .saa-manage-link { margin-left:0; }
+}
+@media (max-width:480px) { .saa-kpi-strip { grid-template-columns:1fr; } }

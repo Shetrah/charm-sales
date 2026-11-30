@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
@@ -12,7 +12,7 @@ import { nairobiDate } from './lib/data';
 import { formatBusinessTime, formatBusinessDateTime } from './lib/dates';
 import { formatMoney } from './lib/presentation';
 import { workload } from './lib/insights';
-import { salesTrend } from './lib/insights';
+import { supabase } from './lib/supabase';
 import { ErrorNotice, Loading } from './components';
 import { DynamicButton } from './DynamicButton';
 import {
@@ -23,7 +23,9 @@ import {
   fetchAdminInventory,
   fetchAdminHR,
   fetchAdminOutstanding,
+  fetchAdminMonthlyTrend,
   type AdminPeriod,
+  type AdminMonthlyTrend,
 } from './lib/adminOverview';
 
 // ─── Period bar ────────────────────────────────────────────────────────────
@@ -45,6 +47,7 @@ function PeriodBar({
   onCustomTo: (v: string) => void;
   today: string;
 }) {
+  const { t } = usePreferences();
   const presets = useMemo(() => periodPresets(today), [today]);
   const isCustom = !presets.some(p => p.from === period.from && p.to === period.to);
 
@@ -66,12 +69,12 @@ function PeriodBar({
           className={`admin-period-btn${isCustom ? ' active' : ''}`}
           onClick={() => onSelect({ from: customFrom, to: customTo, label: 'Custom' })}
         >
-          Custom
+          {t('customRange')}
         </button>
       </div>
       {isCustom && (
         <div className="admin-period-custom">
-          <label htmlFor="admin-period-from">From</label>
+          <label htmlFor="admin-period-from">{t('fromDate')}</label>
           <input
             id="admin-period-from"
             type="date"
@@ -84,7 +87,7 @@ function PeriodBar({
               }
             }}
           />
-          <label htmlFor="admin-period-to">To</label>
+          <label htmlFor="admin-period-to">{t('toDate')}</label>
           <input
             id="admin-period-to"
             type="date"
@@ -154,6 +157,7 @@ function SnapshotItem({ label, value, to, note }: { label: string; value: string
 function DeptHeading({ icon: Icon, dept, number, title, to }: {
   icon: typeof Activity; dept: string; number: string; title: string; to: string;
 }) {
+  const { t } = usePreferences();
   return (
     <div className="admin-section-heading">
       <div className={`admin-department-mark admin-department-${dept}`}><Icon size={18} /></div>
@@ -161,32 +165,44 @@ function DeptHeading({ icon: Icon, dept, number, title, to }: {
         <span className="eyebrow">{number}</span>
         <h2>{title}</h2>
       </div>
-      <Link to={to} className="admin-open-link">Open <ArrowUpRight size={15} /></Link>
+      <Link to={to} className="admin-open-link">{t('openDept')} <ArrowUpRight size={15} /></Link>
     </div>
   );
 }
 
 // ─── Main component ────────────────────────────────────────────────────────
 
-function TrendLine({ values, label }: { values: number[]; label: string }) {
-  if (!values.length || values.every(v => v === 0)) return <div className="admin-chart-empty">{label}</div>;
-  const max = Math.max(1, ...values);
-  const n = values.length;
-  const pts = values.map((v, i) => [8 + i * (184 / Math.max(1, n - 1)), 50 - (v / max) * 44]);
-  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const area = `${d} L${pts[n-1][0].toFixed(1)},56 L8,56 Z`;
-  return (
-    <svg viewBox="0 0 200 60" className="admin-trend-svg" role="img" aria-label={label}>
-      <defs><linearGradient id="tl-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--cm-violet)" stopOpacity=".18"/><stop offset="100%" stopColor="var(--cm-violet)" stopOpacity="0"/></linearGradient></defs>
-      <path d={area} fill="url(#tl-fill)"/>
-      <path d={d} fill="none" stroke="var(--cm-violet)" strokeWidth="2" strokeLinejoin="round"/>
-      {pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.5" fill="var(--cm-violet)" opacity=".85"/>)}
+function TrendLine({ rows, language }: { rows: AdminMonthlyTrend[]; language: string }) {
+  const { t } = usePreferences();
+  const width = 1000, height = 310, left = 78, right = 22, top = 20, bottom = 42;
+  const values = rows.flatMap(row => [Number(row.sales) || 0, Number(row.expenses) || 0, Number(row.payroll) || 0]);
+  if (!rows.length || values.every(value => value === 0)) return <div className="admin-chart-empty">{t('noMonthlyFinancialActivity')}</div>;
+  const max = Math.max(1, ...values) * 1.12;
+  const plotWidth = width - left - right, plotHeight = height - top - bottom;
+  const x = (index: number) => left + index * (plotWidth / Math.max(1, rows.length - 1));
+  const y = (value: number) => top + plotHeight - (value / max) * plotHeight;
+  const axisMoney = (value: number) => `KES ${new Intl.NumberFormat(language === 'zh' ? 'zh-CN' : 'en-KE', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}`;
+  const series = [
+    { key: 'sales', label: t('confirmedSalesSeries'), color: '#4823b6' },
+    { key: 'expenses', label: t('operatingExpensesSeries'), color: '#009b91' },
+    { key: 'payroll', label: t('paidPayrollSeries'), color: '#dd9a26' },
+  ] as const;
+  const tickValues = Array.from({ length: 5 }, (_, i) => max * i / 4);
+  return <div className="admin-chart-wrap">
+    <div className="admin-chart-legend">{series.map(item => <span key={item.key}><i style={{ background: item.color }}/>{item.label}</span>)}</div>
+    <svg viewBox={`0 0 ${width} ${height}`} className="admin-trend-svg admin-trend-chart" role="img" aria-label={t('monthlyFinancialChartLabel')}>
+      {tickValues.map((tick, i) => <g key={i}><line x1={left} x2={width-right} y1={y(tick)} y2={y(tick)} className="admin-chart-gridline"/><text x={left-12} y={y(tick)+4} textAnchor="end" className="admin-chart-axis-label">{axisMoney(tick)}</text></g>)}
+      {series.map(item => {
+        const points = rows.map((row, index) => `${x(index)},${y(Number(row[item.key]) || 0)}`).join(' ');
+        return <g key={item.key}><polyline points={points} fill="none" stroke={item.color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>{rows.map((row,index)=><circle key={row.month} cx={x(index)} cy={y(Number(row[item.key])||0)} r="4" fill={item.color} stroke="var(--cm-surface)" strokeWidth="2"><title>{`${row.month} · ${item.label}: ${formatMoney(row[item.key], language)}`}</title></circle>)}</g>;
+      })}
+      {rows.map((row,index)=><text key={row.month} x={x(index)} y={height-12} textAnchor="middle" className="admin-chart-axis-label">{row.month.slice(2)}</text>)}
     </svg>
-  );
+  </div>;
 }
 
 export default function AdminDashboard({ scope, profile }: { scope: string; profile: Profile }) {
-  const { language } = usePreferences();
+  const { language, t } = usePreferences();
   const today = nairobiDate();
   const presets = useMemo(() => periodPresets(today), [today]);
 
@@ -242,11 +258,20 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
   });
 
   const trendsQ = useQuery({
-    queryKey: [scope, 'admin-exec-snapshot', 'trends'],
-    queryFn: () => salesTrend(today.slice(0, 7)),
-    refetchInterval: 300000,
+    queryKey: [scope, 'admin-exec-snapshot', 'monthly-financial-trends', today.slice(0, 7)],
+    queryFn: () => fetchAdminMonthlyTrend(today.slice(0, 7)),
+    refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
+
+  useEffect(() => {
+    if (!supabase) return;
+    const channel = supabase.channel(`admin-monthly-trends:${scope}`)
+      .on('postgres_changes', { event: '*', schema: 'charm' }, () => {
+        void queryClient.invalidateQueries({ queryKey: [scope, 'admin-exec-snapshot', 'monthly-financial-trends'] });
+      }).subscribe();
+    return () => { void supabase?.removeChannel(channel); };
+  }, [scope, queryClient]);
 
   // ── Derived display helpers ───────────────────────────────────────────────
 
@@ -287,11 +312,11 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
   // ── Attention panel rows (preserved from M1) ──────────────────────────────
 
   const pendingRows = [
-    { key: 'orders', label: 'Order applications / review', count: operationsQ.data?.counts.orders, to: '/orders?status=pending', icon: ShoppingBag },
-    { key: 'payments', label: 'Payment verification', count: operationsQ.data?.counts.payments, to: '/finance/payments?status=pending', icon: Wallet },
-    { key: 'plans', label: 'Itinerary reviews', count: operationsQ.data?.counts.plans, to: '/field?tab=approvals', icon: CalendarDays },
-    { key: 'expenses', label: 'Travel / expense requests', count: operationsQ.data?.counts.expenses, to: '/field?tab=approvals', icon: ClipboardCheck },
-    { key: 'reports', label: 'Work report reviews', count: operationsQ.data?.counts.reports, to: '/reports?status=pending', icon: FileText },
+    { key: 'orders', label: t('orders'), count: operationsQ.data?.counts.orders, to: '/orders?status=pending', icon: ShoppingBag },
+    { key: 'payments', label: t('paymentQueue'), count: operationsQ.data?.counts.payments, to: '/finance/payments?status=pending', icon: Wallet },
+    { key: 'plans', label: t('planQueue'), count: operationsQ.data?.counts.plans, to: '/field?tab=approvals', icon: CalendarDays },
+    { key: 'expenses', label: t('expenseQueue'), count: operationsQ.data?.counts.expenses, to: '/field?tab=approvals', icon: ClipboardCheck },
+    { key: 'reports', label: t('reportQueue'), count: operationsQ.data?.counts.reports, to: '/reports?status=pending', icon: FileText },
   ];
 
   const periodQualifier = period.label === 'Custom'
@@ -306,20 +331,20 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
       <div className="admin-exec-header">
         <div className="page-heading">
           <div>
-            <span className="eyebrow">CHARM COMPANY HUB · CENTRAL ADMINISTRATION</span>
-            <h1>Executive Dashboard</h1>
+            <span className="eyebrow">CHARM COMPANY HUB · {t('centralAdministration').toUpperCase()}</span>
+            <h1>{t('executiveDashboard')}</h1>
             <p>Company-wide visibility drawn from the records maintained by each department.</p>
             <div className="admin-exec-meta">
               <span className="admin-live-dot" />
-              Auto-refreshed departmental data
+              {t('autoRefreshedData')}
               <span className="admin-meta-separator">·</span>
-              Last updated {lastUpdated}
+              {t('lastUpdated')} {lastUpdated}
             </div>
           </div>
           <div className="admin-exec-controls">
             <DynamicButton
               className="admin-refresh-button"
-              aria-label="Refresh dashboard data"
+              aria-label={t('refreshDashboard')}
               onClick={handleRefresh}
             >
               <RefreshCw size={16} /> Refresh
@@ -342,7 +367,7 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
       {/* KPI strip */}
       <section className="admin-kpi-strip" aria-label="Executive KPIs">
         <KpiCard
-          label="Confirmed sales"
+          label={t('confirmedSales')}
           value={saleMoney(salesQ.data?.confirmedSales, salesQ)}
           hint="Orders confirmed in this period"
           icon={ShoppingBag}
@@ -351,7 +376,7 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
           periodLabel={`(${periodQualifier})`}
         />
         <KpiCard
-          label="Verified collections"
+          label={t('verifiedCollections')}
           value={saleMoney(salesQ.data?.verifiedCollections, salesQ)}
           hint="Payments verified in this period"
           icon={Wallet}
@@ -360,22 +385,22 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
           periodLabel={`(${periodQualifier})`}
         />
         <KpiCard
-          label="Customer outstanding"
+          label={t('customerOutstanding')}
           value={saleMoney(outstandingQ.data?.customerOutstanding, outstandingQ)}
-          hint="Invoices minus verified payments and credits"
+          hint={t('invoicesMinusPayments')}
           icon={Wallet}
           tone="amber"
           to="/balances"
-          periodLabel="(Current snapshot · all time)"
+          periodLabel={`(${t('currentSnapshot')} · all time)`}
         />
         <KpiCard
-          label="Pending orders"
+          label={t('pendingOrdersKpi')}
           value={snapNum(salesQ.data?.pendingOrders, salesQ)}
-          hint="Orders awaiting review"
+          hint={t('ordersAwaitingReview')}
           icon={ClipboardCheck}
           tone="blue"
           to="/orders?status=pending"
-          periodLabel="(Current snapshot)"
+          periodLabel={`(${t('currentSnapshot')})`}
         />
       </section>
 
@@ -384,17 +409,17 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
 
         {/* Production */}
         <article className="card admin-department-card admin-department-production">
-          <DeptHeading icon={Factory} dept="production" number="DEPARTMENT 01" title="Production" to="/production" />
+          <DeptHeading icon={Factory} dept="production" number="DEPARTMENT 01" title={t('deptProduction')} to="/production" />
           {productionQ.isPending ? <Loading /> : productionQ.isError ? (
             <ErrorNotice error={productionQ.error} retry={() => productionQ.refetch()} />
           ) : (
             <div className="admin-snapshot-grid">
-              <SnapshotItem label="Batches mixing" value={productionQ.data.batchesMixing} to="/production" note="(Current snapshot)" />
-              <SnapshotItem label="Batches in QC hold" value={productionQ.data.batchesQcHold} to="/production" note="(Current snapshot)" />
-              <SnapshotItem label="Released this period" value={productionQ.data.releasedThisPeriod} to="/production" note={`(${periodQualifier})`} />
-              <SnapshotItem label="Output this period (L)" value={productionQ.data.outputLitersThisPeriod} to="/production" note={`(${periodQualifier})`} />
-              <SnapshotItem label="Raw material types tracked" value={productionQ.data.rawMaterialTypes} to="/production" note="(Current snapshot)" />
-              <SnapshotItem label="Below reorder level" value={productionQ.data.belowReorderLevel} to="/production" note="(Current snapshot)" />
+              <SnapshotItem label={t('batchesMixing')} value={productionQ.data.batchesMixing} to="/production" note={`(${t('currentSnapshot')})`} />
+              <SnapshotItem label={t('batchesInQcHold')} value={productionQ.data.batchesQcHold} to="/production" note={`(${t('currentSnapshot')})`} />
+              <SnapshotItem label={t('releasedThisPeriod')} value={productionQ.data.releasedThisPeriod} to="/production" note={`(${periodQualifier})`} />
+              <SnapshotItem label={t('outputThisPeriod')} value={productionQ.data.outputLitersThisPeriod} to="/production" note={`(${periodQualifier})`} />
+              <SnapshotItem label="Raw material types tracked" value={productionQ.data.rawMaterialTypes} to="/production" note={`(${t('currentSnapshot')})`} />
+              <SnapshotItem label={t('belowReorderLevel')} value={productionQ.data.belowReorderLevel} to="/production" note={`(${t('currentSnapshot')})`} />
             </div>
           )}
           <p className="admin-data-source">
@@ -405,40 +430,40 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
 
         {/* Finance */}
         <article className="card admin-department-card admin-department-finance">
-          <DeptHeading icon={Wallet} dept="finance" number="DEPARTMENT 02" title="Finance" to="/finance" />
+          <DeptHeading icon={Wallet} dept="finance" number="DEPARTMENT 02" title={t('deptFinance')} to="/finance" />
           {financeQ.isPending ? <Loading /> : financeQ.isError ? (
             <ErrorNotice error={financeQ.error} retry={() => financeQ.refetch()} />
           ) : (
             <div className="admin-snapshot-grid">
               <SnapshotItem
-                label="Operating expenses"
+                label={t('operatingExpenses')}
                 value={formatMoney(financeQ.data.operatingExpenses, language)}
                 to="/finance/expenses"
                 note={`(${periodQualifier})`}
               />
               <SnapshotItem
-                label="Payroll paid"
+                label={t('payrollPaidPeriod')}
                 value={formatMoney(financeQ.data.payrollPaid, language)}
                 to="/finance/payroll"
                 note={`(${periodQualifier})`}
               />
               <SnapshotItem
-                label="Disbursed"
+                label={t('disbursedPeriod')}
                 value={formatMoney(financeQ.data.disbursed, language)}
                 to="/finance/disbursements"
                 note={`(${periodQualifier})`}
               />
               <SnapshotItem
-                label="Requests pending"
+                label={t('requestsPending')}
                 value={financeQ.data.requestsPending}
                 to="/finance/requests"
-                note="(Current snapshot)"
+                note={`(${t('currentSnapshot')})`}
               />
               <SnapshotItem
                 label="Finance request balances"
                 value={formatMoney(financeQ.data.requestsOutstanding, language)}
                 to="/finance/requests"
-                note="(Current snapshot · finance advances only)"
+                note={`(${t('currentSnapshot')} · ${t('financeAdvancesOnly').toLowerCase()})`}
               />
             </div>
           )}
@@ -450,7 +475,7 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
 
         {/* Inventory */}
         <article className="card admin-department-card admin-department-sales">
-          <DeptHeading icon={Package} dept="sales" number="DEPARTMENT 03" title="Inventory" to="/inventory" />
+          <DeptHeading icon={Package} dept="sales" number="DEPARTMENT 03" title={t('deptInventory')} to="/inventory" />
           {inventoryQ.isPending ? <Loading /> : inventoryQ.isError ? (
             <ErrorNotice error={inventoryQ.error} retry={() => inventoryQ.refetch()} />
           ) : (
@@ -458,27 +483,27 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
               <div className="admin-inventory-stat">
                 <span>Active product variants</span>
                 <strong>{inventoryQ.data.activeVariants}</strong>
-                <small>(Current snapshot)</small>
+                <small>({t('currentSnapshot')})</small>
               </div>
               <div className="admin-inventory-stat">
                 <span>Total on-hand units</span>
                 <strong>{inventoryQ.data.totalOnHand.toLocaleString()}</strong>
-                <small>(Current snapshot)</small>
+                <small>({t('currentSnapshot')})</small>
               </div>
               <div className="admin-inventory-stat">
                 <span>Total available units</span>
                 <strong>{inventoryQ.data.totalAvailable.toLocaleString()}</strong>
-                <small>(Saleable · current snapshot)</small>
+                <small>(Saleable · {t('currentSnapshot').toLowerCase()})</small>
               </div>
               <div className="admin-inventory-stat">
-                <span>Reserved</span>
+                <span>{t('reservedUnits')}</span>
                 <strong>{inventoryQ.data.totalReserved.toLocaleString()}</strong>
-                <small>(Current snapshot)</small>
+                <small>({t('currentSnapshot')})</small>
               </div>
               <div className="admin-inventory-stat">
-                <span>Scheduled</span>
+                <span>{t('scheduledUnits')}</span>
                 <strong>{inventoryQ.data.totalScheduled.toLocaleString()}</strong>
-                <small>(Current snapshot)</small>
+                <small>({t('currentSnapshot')})</small>
               </div>
             </div>
           )}
@@ -490,34 +515,34 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
           <div className="admin-two-col">
             {/* Sales sub-section */}
             <div>
-              <DeptHeading icon={ShoppingBag} dept="sales" number="DEPARTMENT 04" title="Sales" to="/sales" />
+              <DeptHeading icon={ShoppingBag} dept="sales" number="DEPARTMENT 04" title={t('deptSales')} to="/sales" />
               {salesQ.isPending ? <Loading /> : salesQ.isError ? (
                 <ErrorNotice error={salesQ.error} retry={() => salesQ.refetch()} />
               ) : (
                 <div className="admin-snapshot-grid">
                   <SnapshotItem
-                    label="Registered customers"
+                    label={t('registeredCustomers')}
                     value={salesQ.data.registeredCustomers}
                     to="/clients"
-                    note="(Current snapshot · all registered)"
+                    note={`(${t('currentSnapshot')} · all registered)`}
                   />
                   <SnapshotItem
-                    label="Pending orders"
+                    label={t('pendingOrdersKpi')}
                     value={salesQ.data.pendingOrders}
                     to="/orders?status=pending"
-                    note="(Current snapshot)"
+                    note={`(${t('currentSnapshot')})`}
                   />
                   <SnapshotItem
-                    label="Overdue orders"
+                    label={t('overdueOrders')}
                     value={salesQ.data.overdueOrders}
                     to="/balances"
-                    note="(Current snapshot)"
+                    note={`(${t('currentSnapshot')})`}
                   />
                   <SnapshotItem
-                    label="Follow-ups due"
+                    label={t('followupsDue')}
                     value={salesQ.data.followupsDue}
                     to="/visits"
-                    note="(Current snapshot)"
+                    note={`(${t('currentSnapshot')})`}
                   />
                 </div>
               )}
@@ -525,28 +550,28 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
 
             {/* HR sub-section */}
             <div>
-              <DeptHeading icon={Users} dept="hr" number="DEPARTMENT 05" title="HR" to="/staffs?tab=team" />
+              <DeptHeading icon={Users} dept="hr" number="DEPARTMENT 05" title={t('deptHR')} to="/staffs?tab=team" />
               {hrQ.isPending ? <Loading /> : hrQ.isError ? (
                 <ErrorNotice error={hrQ.error} retry={() => hrQ.refetch()} />
               ) : (
                 <>
                   <div className="admin-snapshot-grid">
                     <SnapshotItem
-                      label="Active employees"
+                      label={t('activeEmployees')}
                       value={hrQ.data.activeEmployees}
                       to="/staffs?tab=team"
-                      note="(Current snapshot)"
+                      note={`(${t('currentSnapshot')})`}
                     />
                     <SnapshotItem
-                      label="Inactive employees"
+                      label={t('inactiveEmployees')}
                       value={hrQ.data.inactiveEmployees}
                       to="/staffs?tab=team"
-                      note="(Current snapshot)"
+                      note={`(${t('currentSnapshot')})`}
                     />
                   </div>
                   <div className="admin-module-preservation-note" style={{ marginTop: 10 }}>
                     <FlaskConical size={14} />
-                    <span>Attendance data covers salesperson check-ins only — not company-wide employee attendance.</span>
+                    <span>{t('attendanceNote')}</span>
                   </div>
                 </>
               )}
@@ -560,21 +585,14 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
 
       </section>
 
-      {!trendsQ.isError && trendsQ.data && trendsQ.data.length > 0 && (
+      {trendsQ.isError ? <section className="admin-trends-section"><ErrorNotice error={trendsQ.error} retry={() => trendsQ.refetch()} /></section> : trendsQ.isPending ? <section className="admin-trends-section"><Loading /></section> : trendsQ.data && (
         <section className="admin-trends-section">
           <div className="admin-section-divider">
-            <h2>Sales trend</h2>
-            <p>6-month confirmed sales · {from} to {to}</p>
+            <h2>{t('monthlyFinancialPerformance')}</h2>
+            <p>{t('monthlyFinancialPerformanceHint')}</p>
           </div>
-          <div className="admin-trends-grid">
-            {trendsQ.data.map((row: Row) => (
-              <div key={row.month} className="admin-trend-item">
-                <span>{row.month}</span>
-                <strong>{formatMoney(row.monthly_sales, language)}</strong>
-              </div>
-            ))}
-          </div>
-          <TrendLine values={trendsQ.data.map((r: Row) => Number(r.monthly_sales || 0))} label="6-month sales trend" />
+          <TrendLine rows={trendsQ.data} language={language} />
+          <p className="admin-chart-updated">{trendsQ.isFetching ? t('chartUpdating') : `${t('chartUpdated')} ${formatBusinessTime(trendsQ.dataUpdatedAt)}`} · {t('liveChartFallback')}</p>
         </section>
       )}
 
@@ -583,12 +601,12 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
         <article className="card admin-attention-card">
           <div className="admin-panel-heading">
             <div>
-              <span className="eyebrow">CENTRAL OVERSIGHT</span>
+              <span className="eyebrow">{t('centralOversight').toUpperCase()}</span>
               <h2>Items requiring attention</h2>
               <p>Open the originating department record to review the request.</p>
             </div>
             <Link to="/admin/approvals" className="admin-approvals-shortcut">
-              <ShieldCheck size={16}/> Open Approval Centre <ArrowUpRight size={14}/>
+              <ShieldCheck size={16}/> {t('openApprovalCentre')} <ArrowUpRight size={14}/>
             </Link>
             <BellRing size={20} />
           </div>
@@ -667,10 +685,10 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
       </section>
 
       <div className="admin-mgmt-shortcuts">
-        <Link to="/admin/approvals" className="admin-mgmt-shortcut-item"><ShieldCheck size={14}/>Approval Centre</Link>
-        <Link to="/admin/reports" className="admin-mgmt-shortcut-item"><BarChart3 size={14}/>Reports</Link>
-        <Link to="/admin/audit" className="admin-mgmt-shortcut-item"><History size={14}/>Audit</Link>
-        <Link to="/admin/users" className="admin-mgmt-shortcut-item"><Users size={14}/>Users</Link>
+        <Link to="/admin/approvals" className="admin-mgmt-shortcut-item"><ShieldCheck size={14}/>{t('approvalCentre')}</Link>
+        <Link to="/admin/reports" className="admin-mgmt-shortcut-item"><BarChart3 size={14}/>{t('executiveReports')}</Link>
+        <Link to="/admin/audit" className="admin-mgmt-shortcut-item"><History size={14}/>{t('auditActivity')}</Link>
+        <Link to="/admin/users" className="admin-mgmt-shortcut-item"><Users size={14}/>{t('userManagementTitle')}</Link>
       </div>
 
       <div className="admin-exec-footnote">

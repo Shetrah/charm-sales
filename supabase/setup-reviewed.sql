@@ -147,6 +147,7 @@ revoke all on all tables in schema charm from anon,authenticated;
 revoke all on all sequences in schema charm from anon,authenticated;
 grant usage on schema charm to authenticated;
 grant select(id,name,email,role,active) on charm.users to authenticated;
+grant select(must_change_password) on charm.users to authenticated;
 grant select on charm.auth_accounts,charm.products,charm.clients,charm.orders,charm.order_items,charm.payments,charm.visits,charm.plans,charm.expenses,charm.reports,charm.workdays,charm.location_points,charm.audit_logs to authenticated;
 create policy account_self on charm.auth_accounts for select to authenticated using(auth_user_id=auth.uid() and salesperson_id=charm.actor());
 create policy user_scope on charm.users for select to authenticated using(charm.can_access(id));

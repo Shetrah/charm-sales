@@ -146,7 +146,7 @@ export const adminFramework: AdminFrameworkNode[] = [
         id: 'sales-team', label: 'Sales', children: [
           { id: 'full-time-sales', label: 'Full-Time Sales', children: [
             { id: 'full-time-declaration', label: 'Declare', children: [
-              { id: 'full-time-application-approval', label: 'Application / Approval', to: moduleLink('full-time-application-approval') },
+              { id: 'full-time-application-approval', label: 'Application / Approval', to: '/admin/sales/application/full-time' },
             ] },
             { id: 'full-time-itinerary', label: 'Itinerary', children: [
               { id: 'full-time-itinerary-list', label: 'Itineraries', to: '/plans?tab=itineraries' },
@@ -155,15 +155,12 @@ export const adminFramework: AdminFrameworkNode[] = [
               { id: 'full-time-travel-history', label: 'History', to: '/plans?tab=history' },
             ] },
             { id: 'full-time-report', label: 'Report', children: [
-              { id: 'full-time-work-report', label: 'Work Report', to: '/admin/sales/work-report/full-time' },
+              { id: 'full-time-work-report', label: 'Work Report', to: '/reports' },
             ] },
           ] },
           { id: 'part-time-sales', label: 'Part-Time Sales', children: [
             { id: 'part-time-declaration', label: 'Declare', children: [
-              { id: 'part-time-application-approval', label: 'Application / Approval', to: moduleLink('part-time-application-approval') },
-            ] },
-            { id: 'part-time-report', label: 'Report', children: [
-              { id: 'part-time-work-report', label: 'Work Report', to: '/admin/sales/work-report/part-time' },
+              { id: 'part-time-application-approval', label: 'Application / Approval', to: '/admin/sales/application/part-time' },
             ] },
           ] },
         ],

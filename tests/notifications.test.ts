@@ -46,8 +46,8 @@ beforeAll(async () => {
  insert into charm.clients(id,salesperson_id,name,contact,phone,location,customer_segment,credit_limit) values
   (1,2,'Nairobi client','Jane Supplier','0711000111','Thika Road, Nairobi','distributor',500000),
   (2,3,'Mombasa client','Ali Retail','0722000222','Nyali, Mombasa','retail',100000);
- insert into charm.products(id,sku,category,capacity,fragrance,barcode,carton,unit_price,active) values
-  (9301,'NTF-LIQ-5L','Liquid Soap','5L','Lemon','NTF-111',12,100,true);
+ insert into charm.products(id,sku,category,capacity,fragrance,barcode,carton,unit_price,volume_ml,active) values
+  (9301,'NTF-LIQ-5L','Liquid Soap','5L','Lemon','NTF-111',12,100,5000,true);
  select setval(pg_get_serial_sequence('charm.products','id'),9301);
  select setval(pg_get_serial_sequence('charm.clients','id'),2);
  select setval(pg_get_serial_sequence('charm.users','id'),4);`);
@@ -84,16 +84,16 @@ describe.sequential('Notification routing', () => {
   expect(await recipients('payments', 'payments_submitted')).toEqual([1, 4]);
  });
 
- it('keeps field visits and daily reports with the person who logged them', async () => {
+ it('keeps field visits with the person who logged them and routes pending daily reports to admin', async () => {
   const before = await notifyCount();
   await asSystem(a);
   await db.exec(`insert into charm.visits(submission_key,salesperson_id,client_id,check_in_at,latitude,longitude,accuracy_m,outcome,notes,created_at,updated_at)
    values('90000000-0000-4000-8000-000000000103',2,1,now(),-1.286389,36.817223,12,'follow-up','Discussed the next replenishment',now(),now())`);
   await db.exec(`insert into charm.reports(submission_key,salesperson_id,date,client_id,notes,status,created_at,updated_at)
    values('90000000-0000-4000-8000-000000000104',2,current_date,1,'Two stops completed','pending',now(),now())`);
-  expect(await notifyCount()).toBe(before);
+  expect(await notifyCount()).toBe(before + 1);
   expect(await recipients('visits', 'visits_submitted')).toEqual([]);
-  expect(await recipients('reports', 'reports_submitted')).toEqual([]);
+  expect(await recipients('reports', 'reports_submitted')).toEqual([1]);
  });
 
  it('tells only the salespeople still waiting for a production lot when a batch is released', async () => {
@@ -105,8 +105,8 @@ describe.sequential('Notification routing', () => {
   await asSystem(admin);
   await db.exec("update charm.orders set status='confirmed',confirmed_at=now(),confirmed_by=1 where id=2");
   await db.exec("update charm.finance_sales_invoices set batch_lot='LOT-HELD' where order_id=2");
-  await db.exec(`insert into charm.production_formulas(id,product_name,version,yield_liters,status,created_by,created_at)
-   values(7001,'Liquid Soap','v1.0',1000,'approved',1,now())`);
+  await db.exec(`insert into charm.production_formulas(id,product_id,product_name,version,yield_liters,status,created_by,created_at)
+   values(7001,9301,'Liquid Soap','v1.0',1000,'approved',1,now())`);
   await db.exec(`insert into charm.production_batches(id,formula_id,target_liters,status,started_by,started_at)
    values(8001,7001,1000,'mixing',4,now())`);
   await db.exec("select setval(pg_get_serial_sequence('charm.production_formulas','id'),7001)");

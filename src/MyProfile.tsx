@@ -14,6 +14,8 @@ const workspaceByRole: Record<Profile['role'], string> = {
  salesperson: 'workspaceSales',
  finance_officer: 'workspaceFinance',
  logistics_manager: 'workspaceLogistics',
+ hr: 'workspaceFinance',
+ cashier: 'workspaceFinance',
 };
 
 export function MyProfile({profile,scope}:{profile:Profile;scope:string}) {

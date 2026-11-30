@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 
 async function signIn(page:Page,email:string){
  await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();
- await expect(page.locator('.sidebar-footer')).toBeVisible();
+ await expect(page.locator('#app-sidebar')).toBeVisible();
 }
 async function submitContract(page:Page,reference:string,file:string){
  await page.getByLabel('Contract reference',{exact:true}).fill(reference);
@@ -66,7 +66,7 @@ test.describe('commercial documents on the desktop workspace',()=>{
   await page.getByRole('dialog').getByRole('button',{name:'Confirm order',exact:true}).click();
   await expect(page.locator('dialog')).toHaveCount(0);
 
-  await page.getByRole('row').filter({has:page.getByRole('cell',{name:'99.99',exact:true})}).getByRole('button',{name:'View details',exact:true}).click();
+  await page.getByRole('row').filter({has:page.getByRole('cell',{name:'99.99',exact:true})}).getByRole('button',{name:'Details',exact:true}).click();
   const detail=page.getByRole('dialog');
   const orderId=(await detail.locator('.dialog-head h2').innerText()).match(/#(\d+)/)?.[1];
   expect(orderId).toBeTruthy();

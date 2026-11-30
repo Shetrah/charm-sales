@@ -139,3 +139,31 @@
  .field-row{flex-wrap:wrap}
  .field-row>.badge{margin-left:auto}
 }
+.itinerary-tracking-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:14px;margin:-4px 0 15px;border:1px solid var(--border);border-radius:13px;background:var(--surface-raised)}
+.itinerary-tracking-search{display:flex;align-items:center;gap:8px;flex:1 1 230px;min-width:190px;min-height:39px;padding:0 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--muted)}
+.itinerary-tracking-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:11px;box-shadow:none}
+.itinerary-tracking-toolbar>select,.itinerary-tracking-date input{min-height:39px;max-width:210px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:10px}
+.itinerary-tracking-date{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:9px;font-weight:700}
+.itinerary-tracking-record{min-width:0}
+.itinerary-stop-list{display:grid;gap:7px;margin:2px 0 3px;padding-top:11px;border-top:1px solid var(--border)}
+.itinerary-stop-list h4{margin:0 0 2px;color:var(--text);font-size:11px;font-weight:750}
+.itinerary-stop-row{display:grid;grid-template-columns:25px minmax(125px,1fr) minmax(150px,.9fr) auto;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised)}
+.itinerary-stop-number{display:grid;place-items:center;width:23px;height:23px;border-radius:8px;color:var(--purple);background:var(--soft);font-size:9px;font-weight:800}
+.itinerary-stop-main,.itinerary-stop-actual{display:grid;gap:3px;min-width:0}
+.itinerary-stop-main strong,.itinerary-stop-actual strong{color:var(--text);font-size:10px;overflow-wrap:anywhere}
+.itinerary-stop-main small,.itinerary-stop-actual small{color:var(--muted);font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.itinerary-unplanned-visits{margin-top:16px;padding:15px;border:1px solid var(--border);border-radius:13px;background:var(--surface-raised)}
+.itinerary-unplanned-visits>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.itinerary-unplanned-visits>header h3{margin:0;color:var(--text);font-size:12px}
+.itinerary-unplanned-visits>header p{margin:3px 0 0;color:var(--muted);font-size:9px;line-height:1.45}
+.itinerary-unplanned-visits>header>span{display:grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:9px;color:var(--purple);background:var(--soft);font-size:11px;font-weight:800}
+.itinerary-unplanned-list{display:grid;gap:6px}
+.itinerary-unplanned-list article{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.itinerary-unplanned-list article>div{display:grid;flex:1;gap:3px;min-width:0}
+.itinerary-unplanned-list article strong{color:var(--text);font-size:10px;overflow-wrap:anywhere}
+.itinerary-unplanned-list article small,.itinerary-unplanned-list article>span{color:var(--muted);font-size:9px;line-height:1.4}
+.itinerary-unplanned-list article strong{font-size:12px}
+.itinerary-unplanned-list article small,.itinerary-unplanned-list article>span{font-size:12px}
+@media(max-width:760px){.itinerary-tracking-toolbar{align-items:stretch;flex-direction:column;padding:11px}.itinerary-tracking-search{flex:auto;width:100%;min-width:0}.itinerary-tracking-toolbar>select,.itinerary-tracking-date input{width:100%;max-width:none}.itinerary-tracking-date{display:grid;grid-template-columns:70px minmax(0,1fr)}.itinerary-stop-row{grid-template-columns:24px minmax(0,1fr) auto}.itinerary-stop-actual{grid-column:2;grid-row:2}.itinerary-stop-row>.badge{grid-column:3;grid-row:1/3;align-self:center}.itinerary-unplanned-list article{align-items:flex-start;flex-wrap:wrap}.itinerary-unplanned-list article>div{flex-basis:100%}}
+
+.trip-tracking-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:2px 0 16px}.trip-tracking-summary article{display:grid;gap:8px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface-raised)}.trip-tracking-summary article span{color:var(--muted);font-size:11px;font-weight:650}.trip-tracking-summary article strong{color:var(--text);font-size:23px;line-height:1}.field-travel .visits-map-workspace{margin:0 0 16px}.field-travel .visits-map-layout{grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr)}.field-travel .visits-map-canvas{min-height:440px}.field-travel .visits-map-visit{cursor:default}@media(max-width:900px){.trip-tracking-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.field-travel .visits-map-layout{grid-template-columns:1fr}.field-travel .visits-map-canvas{min-height:360px}}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, CalendarDays, Coins, Download, Pencil, Plus, Search, ShieldCheck, Trash2, UserRound, Users, X, UserPlus, ArrowUpRight } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Coins, Download, Pencil, Plus, Search, ShieldCheck, Trash2, UserRound, Users, X, ArrowUpRight } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Dialog, ErrorNotice, Field, Loading, Status } from './components';
 import { usePreferences } from './i18n';
@@ -11,7 +11,6 @@ import { formatBusinessDate } from './lib/dates';
 import { formatMoney } from './finance';
 
 import { StaffAvatar, StaffDetail } from './Team';
-import { RecordForm } from './workflows';
 import { DynamicButton } from './DynamicButton';
 
 const TABS = ['team','attendance','leave','commissions'] as const;
@@ -85,7 +84,6 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
  const [ruleEditor,setRuleEditor] = useState<Row|'new'|null>(null);
  const [commissionAction,setCommissionAction] = useState<{entry:Row;status:string}|null>(null);
  const [staffProfile,setStaffProfile] = useState<Row|null>(null);
- const [addStaff,setAddStaff] = useState(false);
  const [busy,setBusy] = useState(false); const [error,setError] = useState<unknown>(); const [notice,setNotice] = useState('');
  const [search,setSearch] = useState(''); const [attendanceFilter,setAttendanceFilter] = useState('');
 
@@ -154,7 +152,6 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
 
  return <main className="content people-page">
   <div className="page-heading staffs-page-heading"><div><span className="eyebrow">CHARM KENYA · {t('businessTimeZone')}</span><h1>{t(admin?'staffsTitle':'peopleTitle')}</h1><p>{t(admin&&tab==='team'?'staffsIntro':intro[tab])}</p></div>
-   {admin&&tab==='team'&&<DynamicButton className="primary" onClick={()=>setAddStaff(true)}><UserPlus size={17}/>{t('addStaff')}</DynamicButton>}
    {tab==='leave'&&<DynamicButton className="primary" onClick={()=>setLeaveEditor('new')}><Plus size={18}/>{t('requestLeave')}</DynamicButton>}
    {tab==='commissions'&&admin&&<DynamicButton className="primary" onClick={()=>setRuleEditor('new')}><Plus size={18}/>{t('newCommissionRule')}</DynamicButton>}
   </div>
@@ -276,7 +273,6 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
   </section>}
 
   {staffProfile&&<StaffDetail row={staffProfile} scope={scope} currentUserId={profile.id} canEditPhoto={profile.role==='admin'||Number(staffProfile.id)===profile.id} onClose={()=>setStaffProfile(null)} onSaved={()=>{void refresh('');}}/>}
-  {addStaff&&<RecordForm kind="staff" scope={scope} profile={profile} row={null} onClose={()=>setAddStaff(false)} onSaved={()=>{setAddStaff(false);void qc.invalidateQueries({queryKey:[scope,'people']});void qc.invalidateQueries({queryKey:[scope,'staff']});}}/>}
   {attendanceStaff&&<AttendanceDetail staff={attendanceStaff} rows={attendanceRows.filter(row=>String(row.salesperson_id)===String(attendanceStaff.salesperson_id))} admin={admin} language={language} t={t} busy={busy} onClose={()=>setAttendanceStaff(null)} onCorrect={row=>{setAttendanceStaff(null);setCorrection(row);}}/>}
   {correction&&<AttendanceCorrection row={correction} onClose={()=>setCorrection(null)} onSaved={async message=>{setCorrection(null);await run(async()=>undefined,message);}}/>}
   {leaveEditor&&<LeaveEditor profile={profile} admin={admin} users={staffRows} types={leaveTypes.data ?? []} request={leaveEditor==='new'?null:leaveEditor} busy={busy} setBusy={setBusy} error={error} setError={setError} onClose={()=>setLeaveEditor(null)} onSaved={async message=>{setLeaveEditor(null);await refresh(message);}}/>}

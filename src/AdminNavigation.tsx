@@ -5,96 +5,165 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { adminFramework, type AdminFrameworkNode } from './adminFramework';
+import { usePreferences } from './i18n';
 
 const icons: Record<string, LucideIcon> = {
-  settings: Settings,
-  factory: Factory,
-  warehouse: Warehouse,
-  package: Package,
-  boxes: Boxes,
-  wrench: Wrench,
-  'package-check': PackageCheck,
-  wallet: Wallet,
-  users: Users,
-  'users-round': UsersRound,
+  settings: Settings, factory: Factory, warehouse: Warehouse, package: Package,
+  boxes: Boxes, wrench: Wrench, 'package-check': PackageCheck,
+  wallet: Wallet, users: Users, 'users-round': UsersRound, key: KeyRound,
 };
 
-function hasCurrentRoute(node: AdminFrameworkNode, pathname: string): boolean {
+// Map node id → i18n key. Unmapped nodes fall back to node.label (English).
+const nodeKey: Record<string, string> = {
+  settings:'settings', production:'production', finance:'finance', sales:'salesNav', hr:'hr',
+  'raw-material-warehouse':'rawMaterialWarehouse','raw-materials':'rawMaterials',
+  'raw-material-classification':'classification','raw-material-warehousing':'warehousing',
+  'raw-material-outbound':'warehouseOutbound','raw-material-inventory':'inventory',
+  'outer-packaging':'outerPackaging','outer-packaging-categories':'allCategories',
+  'outer-packaging-warehousing':'warehousing','outer-packaging-outbound':'warehouseOutbound',
+  'outer-packaging-inventory':'inventory','production-operations':'production',
+  'production-plans':'productionPlan','product-production-plans':'productionPlanEach',
+  'production-completed':'productionCompleted','production-completed-quantity':'completedQuantity',
+  'device-management':'deviceManagement','maintenance-renovation':'maintenanceRenovation',
+  'maintenance-renovation-completed':'completed','maintenance-renovation-unfinished':'unfinished',
+  'periodic-maintenance':'periodicMaintenance','periodic-maintenance-completed':'completed',
+  'periodic-maintenance-unfinished':'unfinished','new-equipment-procurement':'newEquipmentProcurement',
+  'new-equipment-approval':'procurementApproval','new-equipment-completed':'procurementCompleted',
+  'finished-goods-warehouse':'finishedGoodsWarehouse',
+  'finished-product-classification':'finishedProductClassification',
+  'finished-products-by-category':'finishedProductsByCategory',
+  'finance-main':'finance','finance-sales-management':'salesManagement',
+  'finance-store':'store','finance-wholesaler':'wholesaler','finance-agent':'agent',
+  'store-original-delivery-note':'originalDeliveryNote','store-delivery-receipt-filing':'deliveryReceiptFiling',
+  'wholesaler-original-delivery-note':'originalDeliveryNote','wholesaler-delivery-receipt-filing':'deliveryReceiptFiling',
+  'agent-original-delivery-note':'originalDeliveryNote','agent-delivery-receipt-filing':'deliveryReceiptFiling',
+  'warehousing-outbound':'warehousingAndOutbound','purchase-application-review':'purchaseApplicationReview',
+  'purchase-pass':'pass','purchase-not-passed':'notPassed','purchase-completed':'procurementCompleted',
+  'outbound-application':'outboundApplication','sample-application-review':'sampleApplicationReview',
+  'sample-pass':'pass','sample-not-passed':'notPassed','sample-completed':'completed',
+  'sample-details':'details','sample-delivery-acknowledgement':'deliveryNoteAcknowledgement',
+  'order-application-review':'orderApplicationReview','order-pass':'pass',
+  'order-not-passed':'notPassed','order-completed':'completed','order-details':'details',
+  'order-delivery-acknowledgement':'deliveryNoteAcknowledgement',
+  'cashier':'cashier','cashier-reports':'report','cashier-data-table':'dataTable',
+  'sales-management-system':'salesManagementSystem','monthly-sales-report':'monthlySalesReport',
+  'payroll-sheet':'payrollSheet','monthly-payroll-sheet':'monthlyPayrollSheet',
+  'payroll-record-retention':'payrollRecordRetention',
+  'sales-team':'sales','full-time-sales':'fullTimeSales','part-time-sales':'partTimeSales',
+  'full-time-declaration':'declare','full-time-application-approval':'applicationApproval',
+  'full-time-itinerary':'itinerary','full-time-itinerary-list':'fieldItineraries','full-time-trip-tracking':'tripTracking',
+  'full-time-travel-history':'fieldHistory',
+  'full-time-travel-requests':'fieldRequests',
+  'full-time-report':'report','full-time-work-report':'workReport',
+  'part-time-declaration':'declare','part-time-application-approval':'applicationApproval',
+  'part-time-itinerary':'itinerary','part-time-trip-tracking':'tripTracking',
+  'part-time-plan':'plans','part-time-travel-requests':'fieldRequests',
+  'part-time-report':'report','part-time-work-report':'workReport',
+  'customers':'customers','cooperating-clients':'cooperatingClients',
+  'cooperating-agents':'agent','cooperating-agents-info':'customerInformation',
+  'cooperating-agents-contracts':'contractFiles','cooperating-wholesalers':'wholesaler',
+  'cooperating-wholesalers-info':'customerInformation','cooperating-wholesalers-contracts':'contractFiles',
+  'cooperating-stores':'store','cooperating-stores-info':'customerInformation',
+  'cooperating-stores-contracts':'contractFiles','potential-customers':'potentialCustomers',
+  'potential-agents':'agent','potential-agents-info':'customerInformation',
+  'potential-agents-follow-up':'followUpRegistration','potential-wholesalers':'wholesaler',
+  'potential-wholesalers-info':'customerInformation','potential-wholesalers-follow-up':'followUpRegistration',
+  'potential-stores':'store','potential-stores-info':'customerInformation',
+  'potential-stores-follow-up':'followUpRegistration','rejected-customers':'rejectedCustomers',
+  'rejected-agents':'agent','rejected-agents-info':'customerInformation',
+  'rejected-wholesalers':'wholesaler','rejected-wholesalers-info':'customerInformation',
+  'rejected-stores':'store','rejected-stores-info':'customerInformation',
+  'personnel-management':'personnelManagement','administrative-rank':'administrativeRank',
+  'personnel-file':'personnelFile','employment-contract':'employmentContract',
+  'work-management':'workManagement','attendance':'attendance',
+  'attendance-registration':'attendanceRegistration','performance':'performance',
+  'monthly-performance-evaluation':'monthlyPerformanceEvaluation',
+  'rewards-punishments':'rewardsPunishments',
+  'rewards-punishments-retention':'rewardsPunishmentsRetention',
+};
+
+function hasCurrentRoute(node: AdminFrameworkNode, pathname: string, search: string): boolean {
   if (node.to) {
-    const target = node.to.split('?')[0];
-    if (pathname === target || (target !== '/admin' && target !== '/' && pathname.startsWith(`${target}/`))) return true;
+    const [target, query] = node.to.split('?');
+    const targetTab = new URLSearchParams(query ?? '').get('tab');
+    const currentTab = new URLSearchParams(search).get('tab');
+    if ((pathname === target || (target !== '/admin' && target !== '/' && pathname.startsWith(`${target}/`))) && (!targetTab || targetTab === currentTab)) return true;
   }
-  return (node.children ?? []).some(child => hasCurrentRoute(child, pathname));
+  return (node.children ?? []).some(child => hasCurrentRoute(child, pathname, search));
 }
 
-function TreeNode({ node, depth = 0, pathname }: { node: AdminFrameworkNode; depth?: number; pathname: string }) {
+function TreeNode({ node, depth = 0, pathname, search }: { node: AdminFrameworkNode; depth?: number; pathname: string; search: string }) {
+  const { t } = usePreferences();
+  const label = nodeKey[node.id] ? t(nodeKey[node.id]) : node.label;
   if (node.children?.length) {
     const Icon = node.icon ? icons[node.icon] : undefined;
     return (
-      <details className={`admin-tree-branch admin-tree-depth-${Math.min(depth, 4)}`} open={hasCurrentRoute(node, pathname)}>
+      <details className={`admin-tree-branch admin-tree-depth-${Math.min(depth, 4)}`} open={hasCurrentRoute(node, pathname, search)}>
         <summary>
           <ChevronDown className="admin-tree-chevron" size={14} />
           {Icon && <Icon className="admin-tree-icon" size={16} />}
-          <span>{node.label}</span>
+          <span>{label}</span>
         </summary>
         <div className="admin-tree-children">
-          {node.children.map(child => <TreeNode key={child.id} node={child} depth={depth + 1} pathname={pathname} />)}
+          {node.children.map(child => <TreeNode key={child.id} node={child} depth={depth + 1} pathname={pathname} search={search} />)}
         </div>
       </details>
     );
   }
   return (
-    <NavLink className="admin-tree-link" to={node.to ?? `/admin/modules/${node.id}`}>
+    <NavLink className={({ isActive }) => `admin-tree-link${isActive && (!node.to?.includes('?tab=') || new URLSearchParams(search).get('tab') === new URLSearchParams(node.to.split('?')[1]).get('tab')) ? ' active' : ''}`} to={node.to ?? `/admin/modules/${node.id}`}>
       <span className="admin-tree-link-marker" />
-      <span>{node.label}</span>
+      <span>{label}</span>
     </NavLink>
   );
 }
 
 export default function AdminNavigation() {
   const location = useLocation();
+  const { t } = usePreferences();
   return (
     <div className="admin-navigation">
-      <div className="admin-navigation-caption">ADMINISTRATOR FRAMEWORK</div>
+      <div className="admin-navigation-caption">{t('administratorFramework')}</div>
       <NavLink to="/admin" end className="admin-home-link">
         <Gauge size={17} />
-        <span>Executive Dashboard</span>
+        <span>{t('executiveDashboard')}</span>
       </NavLink>
-      <div className="admin-navigation-caption admin-navigation-framework-caption">COMPANY STRUCTURE</div>
+      <div className="admin-navigation-caption admin-navigation-framework-caption">{t('companyStructure')}</div>
       {adminFramework.map(section => {
         const Icon = section.icon ? icons[section.icon] : undefined;
+        const sectionLabel = nodeKey[section.id] ? t(nodeKey[section.id]) : section.label;
         return (
-          <details key={section.id} className="admin-root-section" open={hasCurrentRoute(section, location.pathname)}>
+        <details key={section.id} className="admin-root-section" open={hasCurrentRoute(section, location.pathname, location.search)}>
             <summary>
               <ChevronDown className="admin-tree-chevron" size={14} />
               {Icon && <Icon size={17} className="admin-root-icon" />}
-              <span>{section.label}</span>
+              <span>{sectionLabel}</span>
             </summary>
             <div className="admin-root-children">
-              {(section.children ?? []).map(node => <TreeNode key={node.id} node={node} depth={0} pathname={location.pathname} />)}
+              {(section.children ?? []).map(node => <TreeNode key={node.id} node={node} depth={0} pathname={location.pathname} search={location.search} />)}
             </div>
           </details>
         );
       })}
-      <div className="admin-navigation-caption admin-navigation-framework-caption" style={{marginTop:'10px'}}>MANAGEMENT</div>
+      <div className="admin-navigation-caption admin-navigation-framework-caption" style={{marginTop:'10px'}}>{t('managementSection')}</div>
       <NavLink to="/admin/approvals" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
-        <ShieldCheck size={16}/><span>Approval Centre</span>
+        <ShieldCheck size={16}/><span>{t('approvalCentre')}</span>
       </NavLink>
       <NavLink to="/admin/reports" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
-        <BarChart3 size={16}/><span>Executive Reports</span>
+        <BarChart3 size={16}/><span>{t('executiveReports')}</span>
       </NavLink>
       <NavLink to="/admin/audit" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
-        <History size={16}/><span>Audit Activity</span>
+        <History size={16}/><span>{t('auditActivity')}</span>
       </NavLink>
       <NavLink to="/admin/users" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
-        <Users size={16}/><span>User Management</span>
+        <Users size={16}/><span>{t('userManagementTitle')}</span>
       </NavLink>
       <NavLink to="/admin/roles" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
-        <KeyRound size={16}/><span>Role Management</span>
+        <KeyRound size={16}/><span>{t('roleManagementTitle')}</span>
       </NavLink>
       <div className="admin-navigation-footnote">
         <ShieldCheck size={14} />
-        <span>Central oversight · Department-owned records</span>
+        <span>{t('centralOversightNote')}</span>
       </div>
     </div>
   );

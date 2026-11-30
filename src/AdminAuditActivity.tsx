@@ -7,6 +7,7 @@ import { nairobiDate } from './lib/data';
 import { periodPresets, type AdminPeriod } from './lib/adminOverview';
 import { supabase } from './lib/supabase';
 import { Loading, ErrorNotice, Dialog } from './components';
+import { usePreferences } from './i18n';
 import './admin-executive.css';
 
 const PAGE_SIZE = 50;
@@ -33,6 +34,7 @@ function PeriodBar({ period, onSelect, today }: { period: AdminPeriod; onSelect:
 
 export default function AdminAuditActivity({ scope, profile: _profile }: { scope: string; profile: Profile }) {
   const today = nairobiDate();
+  const { t } = usePreferences();
   const presets = useMemo(() => periodPresets(today), [today]);
   const defaultPeriod = presets.find(p => p.label === 'This Month') ?? presets[0];
 
@@ -106,9 +108,9 @@ export default function AdminAuditActivity({ scope, profile: _profile }: { scope
       <div className="page-heading">
         <div>
           <span className="eyebrow">
-            <Link to="/admin">Executive Dashboard</Link>{' / '}Audit Log
+            <Link to="/admin">{t('executiveDashboard')}</Link>{' / '}{t('auditLog')}
           </span>
-          <h1><ShieldCheck size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />Audit Activity</h1>
+          <h1><ShieldCheck size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />{t('auditActivity')}</h1>
           <p>Searchable log of all administrative and system actions.</p>
         </div>
         <PeriodBar period={period} onSelect={p => { setPeriod(p); setPage(1); }} today={today} />
@@ -118,19 +120,19 @@ export default function AdminAuditActivity({ scope, profile: _profile }: { scope
         <select
           value={entity}
           onChange={e => { setEntity(e.target.value); setPage(1); }}
-          aria-label="Entity type filter"
+          aria-label={t('filterByEntity')}
         >
           {ENTITY_OPTIONS.map(o => (
-            <option key={o} value={o}>{o === '' ? 'All entities' : o}</option>
+            <option key={o} value={o}>{o === '' ? t('allEntities') : o}</option>
           ))}
         </select>
 
         <select
           value={actorId}
           onChange={e => { setActorId(e.target.value); setPage(1); }}
-          aria-label="Actor filter"
+          aria-label={t('filterByActor')}
         >
-          <option value="">All actors</option>
+          <option value="">{t('allActors')}</option>
           {(teamQ.data ?? []).map(t => (
             <option key={t.id} value={String(t.id)}>{t.name}</option>
           ))}
@@ -158,9 +160,9 @@ export default function AdminAuditActivity({ scope, profile: _profile }: { scope
                   <th>Timestamp</th>
                   <th>Actor</th>
                   <th>Action</th>
-                  <th>Entity</th>
-                  <th>Record #</th>
-                  <th>Details</th>
+                  <th>{t('entity')}</th>
+                  <th>{t('recordRef')}</th>
+                  <th>{t('detailsPreview')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -197,8 +199,7 @@ export default function AdminAuditActivity({ scope, profile: _profile }: { scope
           {totalPages > 1 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, fontSize: 11.5 }}>
               <button type="button" className="admin-export-btn" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button>
-              <span style={{ color: 'var(--cm-muted)' }}>Page {page} of {totalPages} ({auditQ.data?.count ?? 0} events)</span>
-              <button type="button" className="admin-export-btn" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</button>
+              <span style={{ color: 'var(--cm-muted)' }}>Page {page} of {totalPages} ({auditQ.data?.count ?? 0} events)</span>              <button type="button" className="admin-export-btn" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</button>
             </div>
           )}
         </>
@@ -208,7 +209,7 @@ export default function AdminAuditActivity({ scope, profile: _profile }: { scope
         const row = (auditQ.data?.rows ?? []).find(r => Number(r.id) === expanded);
         if (!row) return null;
         return (
-          <Dialog title={`Audit Event #${expanded}`} onClose={() => setExpanded(null)}>
+          <Dialog title={t('auditDetails')} onClose={() => setExpanded(null)}>
             <dl className="admin-approval-detail" style={{ marginBottom: 12 }}>
               <div className="admin-approval-detail-row"><dt>Timestamp</dt><dd>{String(row.created_at ?? '')}</dd></div>
               <div className="admin-approval-detail-row"><dt>Actor</dt><dd>{nameMap.get(Number(row.actor_id)) ?? `#${row.actor_id}`} — <Link to={`/admin/users`} onClick={() => setExpanded(null)}>manage</Link></dd></div>

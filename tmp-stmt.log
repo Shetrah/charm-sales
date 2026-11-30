@@ -1,0 +1,6 @@
+A. disbursement appears in reconciliation without manual entry: [{"source":"system","status":"unmatched","account":"Recon Bank","kind":"advance","direction":"out","amount":"80.00"}]
+B. identical bank line self-reconciles on import: ledger_id=2 cashbookRow=2 matches=true
+   feed rows for that reference: [{"source":"system","status":"reconciled"}]
+C. unrecognised bank line stays as one unmatched imported row: [{"id":2,"reference":"BANK-CHARGE-9","status":"unmatched"}] inserted=2
+D. no duplicate ledger row created by the import: ledger rows=1
+E. export uses the same feed: rows=3 references=["RECON-PAY-1","OPEN","BANK-CHARGE-9"]

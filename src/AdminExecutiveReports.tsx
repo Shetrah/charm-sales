@@ -8,6 +8,7 @@ import { periodPresets, type AdminPeriod } from './lib/adminOverview';
 import { supabase, rpc } from './lib/supabase';
 import { csvCell } from './lib/exportCells';
 import { Loading, ErrorNotice } from './components';
+import { usePreferences } from './i18n';
 import './admin-executive.css';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -1161,6 +1162,7 @@ type MainTab = typeof MAIN_TABS[number];
 
 export default function AdminExecutiveReports({ scope, profile: _profile }: { scope: string; profile: Profile }) {
   const today = nairobiDate();
+  const { t } = usePreferences();
   const presets = useMemo(() => periodPresets(today), [today]);
   const defaultPeriod = presets.find(p => p.label === 'This Month') ?? presets[0];
   const [period, setPeriod] = useState<AdminPeriod>(defaultPeriod);
@@ -1171,17 +1173,19 @@ export default function AdminExecutiveReports({ scope, profile: _profile }: { sc
       <div className="page-heading">
         <div>
           <span className="eyebrow">
-            <Link to="/admin">Executive Dashboard</Link>{' / '}Reports
+            <Link to="/admin">{t('executiveDashboard')}</Link>{' / '}Reports
           </span>
-          <h1><BarChart3 size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />Executive Reports</h1>
+          <h1><BarChart3 size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />{t('executiveReports')}</h1>
           <p>Departmental reports across Finance, Production, Sales and HR.</p>
         </div>
         <PeriodBar period={period} onSelect={setPeriod} today={today} />
       </div>
 
       <div className="admin-dept-tabs">
-        {MAIN_TABS.map(t => (
-          <button key={t} type="button" className={`admin-dept-tab${tab === t ? ' active' : ''}`} onClick={() => setTab(t)}>{t}</button>
+        {MAIN_TABS.map(tabItem => (
+          <button key={tabItem} type="button" className={`admin-dept-tab${tab === tabItem ? ' active' : ''}`} onClick={() => setTab(tabItem)}>
+            {tabItem === 'Finance' ? t('deptFinance') : tabItem === 'Production' ? t('deptProduction') : tabItem === 'Sales' ? t('deptSales') : t('deptHR')}
+          </button>
         ))}
       </div>
 

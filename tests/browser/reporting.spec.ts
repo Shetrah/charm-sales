@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 async function login(page:Page,email:string){
- await page.goto('/');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('.sidebar-footer')).toBeVisible();
+ await page.goto('/');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill('test-password-123');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.locator('#app-sidebar')).toBeVisible();
 }
 test('admin generates a factual snapshot with transparent narrative status and exports',async({page})=>{
  await login(page,'admin@test.invalid');await page.goto('/reporting');
