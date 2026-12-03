@@ -58,22 +58,11 @@ $$;
 create or replace function charm.workforce_cutoff_reached(p_date date,p_now timestamptz default clock_timestamp()) returns boolean language sql stable set search_path='' as $$
  select p_now>=charm.workforce_scheduled_end(p_date)
 $$;
--- Existing sales write RPCs use require_sales_writer, so this also enforces
--- the daily-route clock-in at the database boundary. start_workday uses actor().
+-- Keep sales features available independently of attendance check-in. The
+-- daily route is prompted as attendance, but it is not an access-control gate.
 create or replace function charm.require_sales_writer() returns bigint language plpgsql stable security definer set search_path='' as $$
-declare a bigint:=charm.require_actor();role_name text;d date:=(now() at time zone 'Africa/Nairobi')::date;
-begin
- select u.role into role_name from charm.users u where u.id=a and u.active;
- if role_name not in ('admin','salesperson') then raise exception 'forbidden';end if;
- if role_name='salesperson' and (not charm.workforce_scheduled_day(d) or clock_timestamp()>=charm.workforce_scheduled_end(d)
-  or not exists(select 1 from charm.workdays w where w.salesperson_id=a and w.date=d and w.ended_at is null)) then raise exception 'workdayRequired';end if;
- return a;
-end$$;
-create or replace function charm.guard_sales_visit_workday() returns trigger language plpgsql security definer set search_path='' as $$
-begin if charm.finance_role()='salesperson' then perform charm.require_sales_writer();end if;return new;end$$;
-drop trigger if exists sales_visit_requires_workday on charm.visits;
-create trigger sales_visit_requires_workday before insert or update on charm.visits for each row execute function charm.guard_sales_visit_workday();
-revoke all on function charm.guard_sales_visit_workday() from public,anon,authenticated;
+declare a bigint:=charm.require_actor();
+begin if charm.finance_role() not in ('admin','salesperson') then raise exception 'forbidden';end if;return a;end$$;
 
 create or replace function charm.workforce_calendar_list(p_from date,p_to date) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin

@@ -2,8 +2,8 @@
 
 ## Implemented behavior
 
-- Active, linked salesperson accounts (full-time and part-time) start the workday from **Daily routes**. Other active, non-admin employees use the attendance clock-in gate. Admin accounts are not clocked as employees.
-- During a scheduled day, employees must start a work session before entering their normal workspace. The salesperson daily route is the salesperson's clock-in. Off-days do not require a clock-in.
+- Users can sign in and access their normal role-authorized features at any time. From 08:00 on a scheduled workday, the app displays a non-blocking check-in prompt. Salespeople check in by starting their daily route; other active, non-admin employees use the attendance check-in action. Check-in does not gate system access. Admin accounts are not clocked as employees.
+- Clock-in is available only during scheduled hours. Off-days do not require a check-in. Sales feature access does not depend on attendance status; GPS location sharing still requires an active salesperson workday and separate consent.
 - Schedule is Africa/Nairobi: Monday–Friday 08:00–17:00; Saturday 08:00–13:00. Sunday is not scheduled. HR or Admin records the applicable Kenyan public holidays and declared national/company off-days in HR → Attendance. Dates are not hard-coded because gazetted dates may change.
 - Location sharing is optional and separate from clock-in. A salesperson explicitly checks the notice, grants browser permission, and manually starts sharing for each workday. Stopping sharing or withdrawing consent immediately prevents subsequent location uploads. Consent is versioned and audited.
 - Only actual browser GPS positions are stored. The server validates salesperson identity, active payroll employee link, workday ownership, consent, accuracy, age, rate and schedule. Positions are not interpolated. Admin's live panel hides coordinates for stopped/not-sharing sessions and marks delayed updates as stale.
@@ -38,7 +38,7 @@ Before production use, CHARM's privacy owner should approve the employee notice,
 
 After migration, verify with one Admin, one full-time salesperson, one part-time salesperson, one HR account, and one non-sales employee:
 
-1. A salesperson cannot enter the workspace before starting today's route during scheduled hours; clock-in works without GPS consent.
+1. Users can enter role-authorized workspaces at any time. During scheduled hours, the non-blocking check-in prompt starts today's route for salespeople and records attendance for other employees; GPS consent is not required to check in.
 2. Location cannot upload until consent, browser permission, and manual start. Stop/withdraw prevents later uploads; another user cannot read their coordinates.
 3. Admin sees only a consenting active share as a current point, sees stale/stopped states clearly, and can filter recorded history by date and salesperson.
 4. HR sees the session hours and declared off-days, but not coordinates. Part-time sales remains excluded from payroll slips by the existing payroll guard.
