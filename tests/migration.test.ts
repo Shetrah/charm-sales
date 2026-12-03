@@ -163,7 +163,7 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   expect(await scalar('select count(*)::int from charm.location_points')).toBe(1);
   await db.query("select charm.submit_visit_report($1,$2,'Discussed','follow-up','Positive','Bulk opportunity','Call client',(now() at time zone 'Africa/Nairobi')::date+1,2)",[key(),visit]);
   await db.query('select charm.end_workday($1)',[w]);
-  await expect(db.query('select charm.location_batch($1,$2)',[w,JSON.stringify([{submission_key:key(),latitude:999,longitude:1,accuracy_m:8,recorded_at:new Date().toISOString()}])])).rejects.toThrow('invalidLocation');
+  await expect(db.query('select charm.location_batch($1,$2)',[w,JSON.stringify([{submission_key:key(),latitude:999,longitude:1,accuracy_m:8,recorded_at:new Date().toISOString()}])])).rejects.toThrow('locationConsentRequired');
   await asUser(b);expect(await scalar('select salesperson_id from charm.workdays')).toBe(3);await expect(db.query('select charm.location_batch($1,$2)',[w,points])).rejects.toThrow('forbidden');
  });
  it('blocks inactive accounts and unmapped authenticated users',async()=>{

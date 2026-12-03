@@ -18,6 +18,7 @@ create table if not exists charm.employee_work_sessions(
  unique(user_id,work_date), check(ended_at is null or ended_at>=started_at)
 );
 create index if not exists employee_work_sessions_period_idx on charm.employee_work_sessions(work_date desc,user_id);
+create index if not exists employee_location_retention_idx on charm.location_points(recorded_at);
 alter table charm.workdays add column if not exists tracking_active boolean not null default false;
 alter table charm.workdays add column if not exists tracking_stopped_at timestamptz;
 alter table charm.workdays add column if not exists tracking_consent_at timestamptz;
@@ -64,7 +65,8 @@ declare a bigint:=charm.require_actor();role_name text;d date:=(now() at time zo
 begin
  select u.role into role_name from charm.users u where u.id=a and u.active;
  if role_name not in ('admin','salesperson') then raise exception 'forbidden';end if;
- if role_name='salesperson' and not exists(select 1 from charm.workdays w where w.salesperson_id=a and w.date=d and w.ended_at is null) then raise exception 'workdayRequired';end if;
+ if role_name='salesperson' and (not charm.workforce_scheduled_day(d) or clock_timestamp()>=charm.workforce_scheduled_end(d)
+  or not exists(select 1 from charm.workdays w where w.salesperson_id=a and w.date=d and w.ended_at is null)) then raise exception 'workdayRequired';end if;
  return a;
 end$$;
 create or replace function charm.guard_sales_visit_workday() returns trigger language plpgsql security definer set search_path='' as $$
@@ -225,9 +227,11 @@ begin
  from charm.employee_work_sessions s join charm.payroll_employees e on e.source_user_id=s.user_id where s.work_date between p_from and p_to and (p_employee is null or e.id=p_employee)),'[]'::jsonb);
 end$$;
 create or replace function charm.admin_live_sales_locations() returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare stale_seconds integer;
 begin
  if not charm.is_admin() then raise exception 'forbidden';end if;
- return coalesce((select jsonb_agg(jsonb_build_object('user_id',u.id,'name',u.name,'staff_code',u.staff_code,'employment_type',e.employment_type,'workday_id',w.id,'started_at',w.started_at,'ended_at',w.ended_at,'tracking_active',w.tracking_active,'latitude',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.latitude end,'longitude',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.longitude end,'accuracy_m',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.accuracy_m end,'recorded_at',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.recorded_at end,'status',case when charm.workforce_cutoff_reached(w.date) then 'stopped' when not coalesce(c.consent_granted,false) then 'not_sharing' when not w.tracking_active then 'stopped' when lp.recorded_at<now()-interval '3 minutes' or lp.recorded_at is null then 'stale' else 'sharing' end) order by lower(u.name)) from charm.users u join charm.payroll_employees e on e.source_user_id=u.id and e.status='active' join charm.workdays w on w.salesperson_id=u.id and w.date=(now() at time zone 'Africa/Nairobi')::date left join charm.employee_location_preferences c on c.user_id=u.id left join lateral(select p.* from charm.location_points p where p.workday_id=w.id and p.recorded_at>=w.tracking_consent_at order by p.recorded_at desc limit 1) lp on true where u.role='salesperson' and u.active and w.ended_at is null),'[]'::jsonb);
+ select greatest(180,s.update_interval_seconds*3) into stale_seconds from charm.employee_location_settings s where s.id=true;
+ return coalesce((select jsonb_agg(jsonb_build_object('user_id',u.id,'name',u.name,'staff_code',u.staff_code,'employment_type',e.employment_type,'workday_id',w.id,'started_at',w.started_at,'ended_at',w.ended_at,'tracking_active',w.tracking_active,'latitude',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.latitude end,'longitude',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.longitude end,'accuracy_m',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.accuracy_m end,'recorded_at',case when w.tracking_active and c.consent_granted and not charm.workforce_cutoff_reached(w.date) then lp.recorded_at end,'status',case when charm.workforce_cutoff_reached(w.date) then 'stopped' when not coalesce(c.consent_granted,false) then 'not_sharing' when not w.tracking_active then 'stopped' when lp.recorded_at<now()-make_interval(secs=>stale_seconds) or lp.recorded_at is null then 'stale' else 'sharing' end) order by lower(u.name)) from charm.users u join charm.payroll_employees e on e.source_user_id=u.id and e.status='active' join charm.workdays w on w.salesperson_id=u.id and w.date=(now() at time zone 'Africa/Nairobi')::date left join charm.employee_location_preferences c on c.user_id=u.id left join lateral(select p.* from charm.location_points p where p.workday_id=w.id and p.recorded_at>=w.tracking_consent_at order by p.recorded_at desc limit 1) lp on true where u.role='salesperson' and u.active and w.ended_at is null),'[]'::jsonb);
 end$$;
 create or replace function charm.admin_sales_tracking_people() returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin if not charm.is_admin() then raise exception 'forbidden';end if;
