@@ -1,7 +1,6 @@
 import { supabase, rpc } from './supabase';
-import { nairobiDate } from './dates';
+import { BUSINESS_TIME_ZONE } from './dates';
 import type { Row } from './data';
-import { reportingMonths } from './presentation';
 
 // ─── Period types ──────────────────────────────────────────────────────────
 
@@ -9,26 +8,12 @@ export type AdminPeriod = { from: string; to: string; label: string };
 
 export type AdminMonthlyTrend = { month: string; sales: string; expenses: string; payroll: string };
 
-/** Twelve month company trend, using the same Nairobi-period finance summaries as the finance workspace. */
+/** Twelve month company trend, aggregated in one database request using Nairobi month boundaries. */
 export async function fetchAdminMonthlyTrend(month: string): Promise<AdminMonthlyTrend[]> {
-  const db = requireSupabase();
-  return Promise.all(reportingMonths(month, 12).map(async value => {
-    const from = `${value}-01`;
-    const [year, monthNumber] = value.split('-').map(Number);
-    const to = `${value}-${String(new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()).padStart(2, '0')}`;
-    const [sales, finance, payroll] = await Promise.all([
-      rpc<Row>('monthly_summary', { p_month: from }),
-      rpc<Row>('finance_summary', { p_from: from, p_to: to, p_owner: null }),
-      db.from('payroll_slips').select('net_pay').eq('period', from).eq('status', 'paid'),
-    ]);
-    if (payroll.error) throw payroll.error;
-    return {
-      month: value,
-      sales: String(sales.monthly_sales ?? '0'),
-      expenses: String(finance.expenses ?? '0'),
-      payroll: sumNumeric(payroll.data ?? [], 'net_pay'),
-    };
-  }));
+  const rows = await rpc<AdminMonthlyTrend[]>('admin_dashboard_monthly_trend', {
+    p_month: `${month}-01`,
+  });
+  return Array.isArray(rows) ? rows : [];
 }
 
 function padded(n: number, len = 2) {
@@ -37,6 +22,17 @@ function padded(n: number, len = 2) {
 
 function ymd(year: number, month: number, day: number) {
   return `${year}-${padded(month)}-${padded(day)}`;
+}
+
+function exclusiveNairobiDate(to: string): string {
+  const [year, month, day] = to.split('-').map(Number);
+  const dayAfter = new Date(Date.UTC(year, month - 1, day + 1));
+  const dateParts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(dayAfter);
+  const date = Object.fromEntries(dateParts.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+  return `${date.year}-${date.month}-${date.day}`;
 }
 
 /** Last day of a given (1-based) month in a given year. */
@@ -124,15 +120,6 @@ export interface AdminOutstandingData {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-function sumNumeric(rows: Row[], field: string): string {
-  let total = 0;
-  for (const row of rows) {
-    const v = parseFloat(String(row[field] ?? 0));
-    if (!isNaN(v)) total += v;
-  }
-  return total.toFixed(2);
-}
-
 function requireSupabase() {
   if (!supabase) throw new Error('configuration');
   return supabase;
@@ -141,47 +128,30 @@ function requireSupabase() {
 // ─── Query functions ──────────────────────────────────────────────────────
 
 export async function fetchAdminSales(from: string, to: string): Promise<AdminSalesData> {
-  const db = requireSupabase();
-  const today = nairobiDate();
-
-  const [salesRes, paymentsRes, summaryRes, pendingRes, overdueRes, followupRes] = await Promise.all([
-    db.from('orders').select('total').eq('status', 'confirmed').gte('confirmed_at', from).lte('confirmed_at', to),
-    db.from('payments').select('amount').eq('status', 'verified').gte('received_at', from).lte('received_at', to),
-    rpc<Row>('monthly_summary', { p_month: from }),
-    db.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-    db.from('order_balances').select('id', { count: 'exact', head: true }).gt('balance', 0).lt('due_date', today),
-    db.from('visits').select('id', { count: 'exact', head: true }).lte('follow_up_date', today),
-  ]);
-
-  if (salesRes.error) throw salesRes.error;
-  if (paymentsRes.error) throw paymentsRes.error;
-  if (pendingRes.error) throw pendingRes.error;
-  if (overdueRes.error) throw overdueRes.error;
-  if (followupRes.error) throw followupRes.error;
+  const result = await rpc<Row>('admin_dashboard_sales_summary', {
+    p_from: from,
+    p_to_exclusive: exclusiveNairobiDate(to),
+  });
 
   return {
-    confirmedSales: sumNumeric(salesRes.data ?? [], 'total'),
-    verifiedCollections: sumNumeric(paymentsRes.data ?? [], 'amount'),
-    registeredCustomers: typeof summaryRes.clients === 'number' ? summaryRes.clients : 0,
-    pendingOrders: pendingRes.count ?? 0,
-    overdueOrders: overdueRes.count ?? 0,
-    followupsDue: followupRes.count ?? 0,
+    confirmedSales: String(result.confirmed_sales ?? '0.00'),
+    verifiedCollections: String(result.verified_collections ?? '0.00'),
+    registeredCustomers: Number(result.registered_customers ?? 0),
+    pendingOrders: Number(result.pending_orders ?? 0),
+    overdueOrders: Number(result.overdue_orders ?? 0),
+    followupsDue: Number(result.followups_due ?? 0),
   };
 }
 
 export async function fetchAdminFinance(from: string, to: string): Promise<AdminFinanceData> {
-  const db = requireSupabase();
-
   const [summaryRes, payrollRes] = await Promise.all([
     rpc<Row>('finance_summary', { p_from: from, p_to: to, p_owner: null }),
-    db.from('payroll_slips').select('net_pay').gte('period', from).lte('period', to).eq('status', 'paid'),
+    rpc<Row>('admin_dashboard_payroll_summary', { p_from: from, p_to: to }),
   ]);
-
-  if (payrollRes.error) throw payrollRes.error;
 
   return {
     operatingExpenses: String(summaryRes.expenses ?? '0.00'),
-    payrollPaid: sumNumeric(payrollRes.data ?? [], 'net_pay'),
+    payrollPaid: String(payrollRes.payroll_paid ?? '0.00'),
     disbursed: String(summaryRes.disbursed ?? '0.00'),
     requestsPending: typeof summaryRes.pending === 'number' ? summaryRes.pending : Number(summaryRes.pending ?? 0),
     requestsOutstanding: String(summaryRes.outstanding ?? '0.00'),
@@ -189,41 +159,18 @@ export async function fetchAdminFinance(from: string, to: string): Promise<Admin
 }
 
 export async function fetchAdminProduction(from: string, to: string): Promise<AdminProductionData> {
-  const db = requireSupabase();
-
-  const [
-    mixingRes,
-    qcHoldRes,
-    releasedCountRes,
-    releasedOutputRes,
-    materialsRes,
-    balancesRes,
-  ] = await Promise.all([
-    db.from('production_batches').select('id', { count: 'exact', head: true }).eq('status', 'mixing'),
-    db.from('production_batches').select('id', { count: 'exact', head: true }).eq('status', 'qc_hold'),
-    db.from('production_batches').select('id', { count: 'exact', head: true }).eq('status', 'released').gte('completed_at', from).lte('completed_at', to),
-    db.from('production_batches').select('actual_liters').eq('status', 'released').gte('completed_at', from).lte('completed_at', to),
-    db.from('production_materials').select('id', { count: 'exact', head: true }).eq('active', true),
-    db.rpc('production_inventory_balances'),
-  ]);
-
-  if (mixingRes.error) throw mixingRes.error;
-  if (qcHoldRes.error) throw qcHoldRes.error;
-  if (releasedCountRes.error) throw releasedCountRes.error;
-  if (releasedOutputRes.error) throw releasedOutputRes.error;
-  if (materialsRes.error) throw materialsRes.error;
-  if (balancesRes.error) throw balancesRes.error;
-
-  const balancesRows: Row[] = Array.isArray(balancesRes.data) ? balancesRes.data : [];
-  const belowReorder = balancesRows.filter(r => r.below_reorder === true).length;
+  const result = await rpc<Row>('admin_dashboard_production_summary', {
+    p_from: from,
+    p_to_exclusive: exclusiveNairobiDate(to),
+  });
 
   return {
-    batchesMixing: mixingRes.count ?? 0,
-    batchesQcHold: qcHoldRes.count ?? 0,
-    releasedThisPeriod: releasedCountRes.count ?? 0,
-    outputLitersThisPeriod: sumNumeric(releasedOutputRes.data ?? [], 'actual_liters'),
-    rawMaterialTypes: materialsRes.count ?? 0,
-    belowReorderLevel: belowReorder,
+    batchesMixing: Number(result.batches_mixing ?? 0),
+    batchesQcHold: Number(result.batches_qc_hold ?? 0),
+    releasedThisPeriod: Number(result.released_this_period ?? 0),
+    outputLitersThisPeriod: String(result.output_liters_this_period ?? '0.00'),
+    rawMaterialTypes: Number(result.raw_material_types ?? 0),
+    belowReorderLevel: Number(result.below_reorder_level ?? 0),
   };
 }
 
@@ -273,23 +220,6 @@ export async function fetchAdminHR(): Promise<AdminHRData> {
 }
 
 export async function fetchAdminOutstanding(): Promise<AdminOutstandingData> {
-  const today = nairobiDate();
-  const result = await rpc<{ rows: Row[]; total: number } | Row[]>(
-    'finance_client_account_statements',
-    { p_from: '2000-01-01', p_to: today, p_page: 0 },
-  );
-
-  const rows: Row[] = Array.isArray(result)
-    ? result
-    : Array.isArray((result as { rows: Row[] }).rows)
-    ? (result as { rows: Row[] }).rows
-    : [];
-
-  let sum = 0;
-  for (const row of rows) {
-    const v = parseFloat(String(row.closing_balance ?? 0));
-    if (!isNaN(v) && v > 0) sum += v;
-  }
-
-  return { customerOutstanding: sum.toFixed(2) };
+  const result = await rpc<Row>('admin_dashboard_customer_outstanding');
+  return { customerOutstanding: String(result.customer_outstanding ?? '0.00') };
 }

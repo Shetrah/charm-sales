@@ -260,17 +260,29 @@ export default function AdminDashboard({ scope, profile }: { scope: string; prof
   const trendsQ = useQuery({
     queryKey: [scope, 'admin-exec-snapshot', 'monthly-financial-trends', today.slice(0, 7)],
     queryFn: () => fetchAdminMonthlyTrend(today.slice(0, 7)),
-    refetchInterval: 30000,
+    refetchInterval: 60000,
     refetchIntervalInBackground: false,
   });
 
   useEffect(() => {
     if (!supabase) return;
-    const channel = supabase.channel(`admin-monthly-trends:${scope}`)
-      .on('postgres_changes', { event: '*', schema: 'charm' }, () => {
-        void queryClient.invalidateQueries({ queryKey: [scope, 'admin-exec-snapshot', 'monthly-financial-trends'] });
-      }).subscribe();
-    return () => { void supabase?.removeChannel(channel); };
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    const monthlyTables = ['orders', 'finance_expense_items', 'payroll_slips'];
+    const channel = supabase.channel(`admin-monthly-trends:${scope}`);
+    for (const table of monthlyTables) {
+      channel.on('postgres_changes', { event: '*', schema: 'charm', table }, () => {
+        if (refreshTimer) return;
+        refreshTimer = setTimeout(() => {
+          refreshTimer = undefined;
+          void queryClient.invalidateQueries({ queryKey: [scope, 'admin-exec-snapshot', 'monthly-financial-trends'] });
+        }, 400);
+      });
+    }
+    channel.subscribe();
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase?.removeChannel(channel);
+    };
   }, [scope, queryClient]);
 
   // ── Derived display helpers ───────────────────────────────────────────────
