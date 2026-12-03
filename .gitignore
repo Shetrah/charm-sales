@@ -19,3 +19,9 @@ tmp-*.log
 tmp-*.mjs
 vitest-*.log
 *.log
+
+# Local caches and downloaded tools
+.npm-cache-supabase/
+.npm-cache/
+node_modules/
+.cache/
