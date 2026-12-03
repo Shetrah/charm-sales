@@ -10,11 +10,7 @@ import { Loading } from '../components';
 
 // Lazy load all subsystem components
 const FinanceDashboard = lazy(() => import('./Dashboard'));
-const SalesManagementHome = lazy(() => import('./sales-management/SalesManagementHome'));
-const Orders = lazy(() => import('./sales-management/Orders'));
-const Delivery = lazy(() => import('./sales-management/Delivery'));
-const Invoicing = lazy(() => import('./sales-management/Invoicing'));
-const CustomerStatements = lazy(() => import('./sales-management/CustomerStatements'));
+const SalesManagementRouter = lazy(() => import('./sales-management/SalesManagementHome'));
 
 const WarehousingHub = lazy(() => import('./warehousing-outbound/WarehousingHub'));
 const GoodsReceipt = lazy(() => import('./warehousing-outbound/GoodsReceipt'));
@@ -70,7 +66,7 @@ export default function FinanceRouter({ scope, profile }: { scope: string; profi
           <Route path="/" element={<FinanceDashboard scope={scope} profile={profile} />} />
 
           {/* Sales Management */}
-          <Route path="/sales-management/*" element={<SalesManagementRoutes scope={scope} profile={profile} />} />
+          <Route path="/sales-management/*" element={<SalesManagementRouter scope={scope} profile={profile} />} />
 
           {/* Warehousing & Outbound */}
           <Route path="/warehousing/*" element={<WarehousingRoutes scope={scope} profile={profile} />} />
@@ -88,18 +84,6 @@ export default function FinanceRouter({ scope, profile }: { scope: string; profi
   );
 }
 
-function SalesManagementRoutes({ scope, profile }: { scope: string; profile: Profile }) {
-  return (
-    <Routes>
-      <Route path="/" element={<SalesManagementHome scope={scope} profile={profile} />} />
-      <Route path="/orders" element={<Orders scope={scope} profile={profile} />} />
-      <Route path="/delivery" element={<Delivery scope={scope} profile={profile} />} />
-      <Route path="/invoicing" element={<Invoicing scope={scope} profile={profile} />} />
-      <Route path="/statements" element={<CustomerStatements scope={scope} profile={profile} />} />
-      <Route path="*" element={<Navigate to="/finance/sales-management" replace />} />
-    </Routes>
-  );
-}
 
 function WarehousingRoutes({ scope, profile }: { scope: string; profile: Profile }) {
   return (
