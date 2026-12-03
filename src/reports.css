@@ -110,3 +110,5 @@
  .daily-report-metric-icon{width:29px;height:29px}
  .daily-report-metric strong{font-size:20px}
 }
+
+.daily-visit-report-admin{display:grid;gap:10px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}.daily-visit-report-admin>div{display:flex;align-items:center;justify-content:space-between;gap:12px}.daily-visit-report-admin p{margin:0;white-space:pre-wrap;line-height:1.65;color:var(--ink)}.daily-visit-report-admin small{color:var(--muted)}

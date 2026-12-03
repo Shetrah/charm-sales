@@ -11,6 +11,7 @@ import { logisticsWords } from './logisticsWords';
 import { documentWords } from './documentWords';
 import { deskWords } from './deskWords';
 import { chatWords } from './chatWords';
+import { hrWords } from './hrWords';
 const words = {
  ...financeWords,
  ...contractWords,
@@ -24,6 +25,7 @@ const words = {
  ...documentWords,
  ...deskWords,
  ...chatWords,
+ ...hrWords,
  finance_officer:['Finance Officer','财务专员'], logistics_manager:['Logistics Manager','物流经理'], settings:['Settings','设置'],
  capabilityPartial:['Partial','部分'],
  addUser:['Add user','添加用户'], addUserHint:['Create a login account for someone who needs access to this system.','为需要使用本系统的人员创建登录账号。'],

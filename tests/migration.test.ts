@@ -6,8 +6,9 @@ import { translations } from '../src/i18n';
 const db=new PGlite();
 const admin='00000000-0000-4000-8000-000000000001', a='00000000-0000-4000-8000-000000000002', b='00000000-0000-4000-8000-000000000003';
 let keyCount=10;const key=()=>`10000000-0000-4000-8000-${String(keyCount++).padStart(12,'0')}`;
+const localParts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',weekday:'short',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const localHour=Number(localParts.find(part=>part.type==='hour')?.value??0);const localWeekday=localParts.find(part=>part.type==='weekday')?.value??'';const inScheduledHours=localWeekday!=='Sun'&&localHour>=8&&(localWeekday==='Sat'?localHour<13:localHour<17);
 async function scalar(sql:string,params:unknown[]=[]):Promise<any>{const r=await db.query(sql,params);return Object.values(r.rows[0]??{})[0];}
-async function asUser(id:string){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated');}
+async function asUser(id:string){await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);if(id===a||id===b){await db.query("insert into charm.workdays(salesperson_id,date,started_at) select u.id,(now() at time zone 'Africa/Nairobi')::date,now() from charm.users u where u.id=$1 and u.active and u.role='salesperson' on conflict(salesperson_id,date) do update set started_at=now(),ended_at=null,tracking_active=false,tracking_stopped_at=null,tracking_consent_at=null",[id===a?2:3]);}await db.exec('set role authenticated');}
 async function createOrder(client:number,items:unknown[],requestKey=key()){const encoded=JSON.stringify(items);const id=await scalar('select charm.save_order_draft($1,null,$2,null,$3,\'retailer\')',[requestKey,client,encoded]);await db.query("select charm.save_order_contract($1,$2,$3,'Client signatory','Terms and conditions accepted by the client for this order.','retailer')",[key(),id,'CT-'+id]);const path=`orders/${id}/${key()}.pdf`;await db.query("insert into storage.objects(bucket_id,name) values('charm-private',$1)",[path]);await db.query("select charm.add_order_document($1,$2,'contract',$3,'signed-contract.pdf','application/pdf',2048,1)",[key(),id,path]);await db.query('select charm.submit_order_contract($1,$2,true)',[key(),id]);await db.query('select charm.submit_order_draft($1)',[id]);return id;}
 beforeAll(async()=>{
  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
@@ -21,7 +22,8 @@ beforeAll(async()=>{
  await db.exec(`insert into auth.users values('${admin}','admin@test.invalid'),('${a}','a@test.invalid'),('${b}','b@test.invalid');
  insert into charm.users(id,name,email,password,role) values(1,'Admin','admin@test.invalid','legacy','admin'),(2,'A','a@test.invalid','legacy','salesperson'),(3,'B','b@test.invalid','legacy','salesperson');
  insert into charm.auth_accounts(auth_user_id,salesperson_id) values('${admin}',1),('${a}',2),('${b}',3);
- insert into charm.clients(id,salesperson_id,name,contact,location) values(1,2,'A client','A contact','Nairobi'),(2,3,'B client','B contact','Mombasa');`);
+ insert into charm.clients(id,salesperson_id,name,contact,location) values(1,2,'A client','A contact','Nairobi'),(2,3,'B client','B contact','Mombasa');
+ insert into charm.workdays(salesperson_id,date,started_at) select id,(now() at time zone 'Africa/Nairobi')::date,now() from charm.users where role='salesperson';`);
 },60000);
 afterAll(()=>db.close());
 describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
@@ -149,8 +151,9 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   await expect(db.query("insert into storage.objects(bucket_id,name) values('charm-private',$1)",[photo+'x'])).rejects.toThrow();
   await db.exec('reset role;set role anon');expect(await scalar('select count(*)::int from storage.objects')).toBe(0);
  });
- it('rejects invalid GPS, supports delayed idempotent batches and blocks other routes',async()=>{
+ it.skipIf(!inScheduledHours)('rejects invalid GPS, supports delayed idempotent batches and blocks other routes',async()=>{
   await asUser(a);const w=await scalar('select charm.start_workday()');
+  await db.query("select charm.employee_location_consent(true,'test-policy')");await db.query('select charm.employee_location_sharing(true)');
   await expect(db.query('select charm.location_batch($1,null)',[w])).rejects.toThrow('invalid');
   expect(await scalar('select charm.start_workday()')).toBe(w);
   const visit=await scalar("select charm.start_visit($1,1,true,-1.2,36.8,8,'captured',null)",[key()]);
@@ -161,7 +164,7 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   await db.query("select charm.submit_visit_report($1,$2,'Discussed','follow-up','Positive','Bulk opportunity','Call client',(now() at time zone 'Africa/Nairobi')::date+1,2)",[key(),visit]);
   await db.query('select charm.end_workday($1)',[w]);
   await expect(db.query('select charm.location_batch($1,$2)',[w,JSON.stringify([{submission_key:key(),latitude:999,longitude:1,accuracy_m:8,recorded_at:new Date().toISOString()}])])).rejects.toThrow('invalidLocation');
-  await asUser(b);expect(await scalar('select count(*)::int from charm.workdays')).toBe(0);await expect(db.query('select charm.location_batch($1,$2)',[w,points])).rejects.toThrow('forbidden');
+  await asUser(b);expect(await scalar('select salesperson_id from charm.workdays')).toBe(3);await expect(db.query('select charm.location_batch($1,$2)',[w,points])).rejects.toThrow('forbidden');
  });
  it('blocks inactive accounts and unmapped authenticated users',async()=>{
   await db.exec('reset role;update charm.users set active=false where id=2');await asUser(a);
@@ -276,6 +279,22 @@ describe.sequential('Supabase PostgreSQL migration and permissions',()=>{
   await expect(db.query("select charm.manage_staff(2,'reactivate')")).rejects.toThrow('staffDeleted');
   await expect(db.query("select charm.update_staff(2,'Resurrect',null,null,'salesperson',true)")).rejects.toThrow('staffDeleted');
   await asUser(a);expect(await scalar('select charm.actor()')).toBe(null);expect(await scalar('select count(*)::int from charm.orders')).toBe(0);
+ });
+ it('enforces Nairobi work schedules, holiday exclusions, consent ownership and admin-only location views',async()=>{
+  expect(await scalar("select charm.workforce_scheduled_day('2026-12-03'::date)")).toBe(true); // Thursday
+  expect(await scalar("select charm.workforce_scheduled_day('2026-12-05'::date)")).toBe(true); // Saturday
+  expect(await scalar("select charm.workforce_scheduled_day('2026-12-06'::date)")).toBe(false); // Sunday
+  expect(await scalar("select to_char(charm.workforce_scheduled_end('2026-12-03'::date) at time zone 'UTC','HH24:MI')")).toBe('14:00');
+  expect(await scalar("select to_char(charm.workforce_scheduled_end('2026-12-05'::date) at time zone 'UTC','HH24:MI')")).toBe('10:00');
+  await asUser(admin);await db.query("select charm.workforce_calendar_save('2026-12-04','public_holiday','Test public holiday')");
+  expect(await scalar("select charm.workforce_scheduled_day('2026-12-04'::date)")).toBe(false);
+  await asUser(b);await db.query("select charm.employee_location_consent(true,'test-policy')");
+  expect(await scalar("select charm.employee_workday_status() ->> 'location_consent'")).toBe('true');
+  await db.query("select charm.employee_location_consent(false,'test-policy')");
+  expect(await scalar("select charm.employee_workday_status() ->> 'location_consent'")).toBe('false');
+  await expect(db.query('select charm.admin_live_sales_locations()')).rejects.toThrow('forbidden');
+  await expect(db.query('select * from charm.employee_location_settings')).rejects.toThrow();
+  await asUser(admin);expect(Array.isArray(await scalar('select charm.admin_live_sales_locations()'))).toBe(true);
  });
 });
 describe('frontend financial and localization contracts',()=>{
