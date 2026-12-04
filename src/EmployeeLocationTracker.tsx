@@ -18,9 +18,9 @@ export default function EmployeeLocationTracker({scope,profile}:{scope:string;pr
   const day=workday.data;if(profile.role!=='salesperson'||!day?.tracking_active||day.ended_at)return;
   if(!navigator.geolocation){reportLocationStatus(profile.id,'This browser does not provide GPS. Open Daily Routes on a device with location access.');return;}
   let alive=true;let lastSent=0;let lastPosition:{latitude:number;longitude:number}|null=null;let busy=false;
-  const minimumInterval=Number(settings.data?.update_interval_seconds??60)*1000;
-  const minimumDistance=Number(settings.data?.minimum_distance_meters??25);
-  const maximumAccuracy=Number(settings.data?.maximum_accuracy_meters??150);
+  const minimumInterval=Number(settings.data?.update_interval_seconds??30)*1000;
+  const minimumDistance=Number(settings.data?.minimum_distance_meters??10);
+  const maximumAccuracy=Number(settings.data?.maximum_accuracy_meters??250);
   const date=String(day.date);const saturday=new Date(`${date}T00:00:00`).getDay()===6;
   const cutoff=new Date(`${date}T${saturday?'13:00:00':'17:00:00'}+03:00`).getTime();
   let watch:number|null=null;
