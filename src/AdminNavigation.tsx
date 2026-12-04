@@ -15,7 +15,7 @@ const icons: Record<string, LucideIcon> = {
 
 // Map node id → i18n key. Unmapped nodes fall back to node.label (English).
 const nodeKey: Record<string, string> = {
-  settings:'settings', production:'production', finance:'finance', sales:'salesNav', hr:'hr',
+  settings:'settings', production:'production', accounts:'accounts', finance:'finance', sales:'salesNav', hr:'hr',
   'raw-material-warehouse':'rawMaterialWarehouse','raw-materials':'rawMaterials',
   'raw-material-classification':'classification','raw-material-warehousing':'warehousing',
   'raw-material-outbound':'warehouseOutbound','raw-material-inventory':'inventory',

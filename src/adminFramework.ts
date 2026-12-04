@@ -76,9 +76,9 @@ export const adminFramework: AdminFrameworkNode[] = [
     ],
   },
   {
-    id: 'finance', label: 'Finance', icon: 'wallet', to: '/admin/finance', children: [
+    id: 'accounts', label: 'Accounts', icon: 'wallet', children: [
       {
-        id: 'finance-main', label: 'Finance', children: [
+        id: 'finance', label: 'Finance', to: '/admin/finance', children: [
           {
             id: 'finance-sales-management', label: 'Sales Management', children: [
               { id: 'finance-store', label: 'Store', children: [
@@ -122,20 +122,20 @@ export const adminFramework: AdminFrameworkNode[] = [
               },
             ],
           },
-          {
-            id: 'cashier', label: 'Cashier', children: [
-              { id: 'cashier-reports', label: 'Reports', children: [
-                { id: 'cashier-data-table', label: 'Data Table', to: '/reporting' },
-              ] },
-              { id: 'sales-management-system', label: 'Sales Management System', children: [
-                { id: 'monthly-sales-report', label: 'Monthly Sales Report', to: '/reporting' },
-              ] },
-              { id: 'payroll-sheet', label: 'Payroll Sheet', children: [
-                { id: 'monthly-payroll-sheet', label: 'Monthly Payroll Sheet', to: '/finance/payroll' },
-              ] },
-              { id: 'payroll-record-retention', label: 'Payroll Record Retention', to: '/finance/payroll' },
-            ],
-          },
+        ],
+      },
+      {
+        id: 'cashier', label: 'Cashier', children: [
+          { id: 'cashier-reports', label: 'Reports', children: [
+            { id: 'cashier-data-table', label: 'Data Table', to: '/reporting' },
+          ] },
+          { id: 'sales-management-system', label: 'Sales Management System', children: [
+            { id: 'monthly-sales-report', label: 'Monthly Sales Report', to: '/reporting' },
+          ] },
+          { id: 'payroll-sheet', label: 'Payroll Sheet', children: [
+            { id: 'monthly-payroll-sheet', label: 'Monthly Payroll Sheet', to: '/finance/payroll' },
+          ] },
+          { id: 'payroll-record-retention', label: 'Payroll Record Retention', to: '/finance/payroll' },
         ],
       },
     ],

@@ -25,7 +25,10 @@ type CapabilityKey =
   | 'financeRequests'
   | 'productionAccess'
   | 'hrAccess'
-  | 'adminAccess';
+  | 'adminAccess'
+  | 'location_tracking.view_live'
+  | 'location_tracking.view_history'
+  | 'location_tracking.manage_settings';
 
 type Capability = 'yes' | 'no' | 'partial';
 
@@ -38,6 +41,9 @@ const CAPABILITY_MATRIX: Record<string, Record<CapabilityKey, Capability>> = {
     productionAccess: 'yes',
     hrAccess: 'yes',
     adminAccess: 'yes',
+    'location_tracking.view_live': 'no',
+    'location_tracking.view_history': 'no',
+    'location_tracking.manage_settings': 'no',
   },
   salesperson: {
     submitOrders: 'yes',
@@ -47,6 +53,9 @@ const CAPABILITY_MATRIX: Record<string, Record<CapabilityKey, Capability>> = {
     productionAccess: 'no',
     hrAccess: 'no',
     adminAccess: 'no',
+    'location_tracking.view_live': 'no',
+    'location_tracking.view_history': 'no',
+    'location_tracking.manage_settings': 'no',
   },
   finance_officer: {
     submitOrders: 'no',
@@ -56,6 +65,9 @@ const CAPABILITY_MATRIX: Record<string, Record<CapabilityKey, Capability>> = {
     productionAccess: 'no',
     hrAccess: 'no',
     adminAccess: 'no',
+    'location_tracking.view_live': 'no',
+    'location_tracking.view_history': 'no',
+    'location_tracking.manage_settings': 'no',
   },
   logistics_manager: {
     submitOrders: 'partial',
@@ -65,9 +77,12 @@ const CAPABILITY_MATRIX: Record<string, Record<CapabilityKey, Capability>> = {
     productionAccess: 'no',
     hrAccess: 'no',
     adminAccess: 'no',
+    'location_tracking.view_live': 'no',
+    'location_tracking.view_history': 'no',
+    'location_tracking.manage_settings': 'no',
   },
-  hr: { submitOrders: 'no', approveOrders: 'no', reviewPayments: 'no', financeRequests: 'no', productionAccess: 'no', hrAccess: 'yes', adminAccess: 'no' },
-  cashier: { submitOrders: 'no', approveOrders: 'no', reviewPayments: 'yes', financeRequests: 'partial', productionAccess: 'no', hrAccess: 'no', adminAccess: 'no' },
+  hr: { submitOrders: 'no', approveOrders: 'no', reviewPayments: 'no', financeRequests: 'no', productionAccess: 'no', hrAccess: 'yes', adminAccess: 'no', 'location_tracking.view_live':'no','location_tracking.view_history':'no','location_tracking.manage_settings':'no' },
+  cashier: { submitOrders: 'no', approveOrders: 'no', reviewPayments: 'yes', financeRequests: 'partial', productionAccess: 'no', hrAccess: 'no', adminAccess: 'no', 'location_tracking.view_live':'no','location_tracking.view_history':'no','location_tracking.manage_settings':'no' },
 };
 
 const CAPABILITY_LABELS: Record<CapabilityKey, string> = {
@@ -78,9 +93,13 @@ const CAPABILITY_LABELS: Record<CapabilityKey, string> = {
   productionAccess: 'capabilityProduction',
   hrAccess: 'capabilityHr',
   adminAccess: 'capabilityAdmin',
+  'location_tracking.view_live': 'capabilityLocationLive',
+  'location_tracking.view_history': 'capabilityLocationHistory',
+  'location_tracking.manage_settings': 'capabilityLocationSettings',
 };
 
 const CAPABILITY_KEYS = Object.keys(CAPABILITY_LABELS) as CapabilityKey[];
+const LOCATION_CAPABILITY_KEYS: CapabilityKey[] = ['location_tracking.view_live','location_tracking.view_history','location_tracking.manage_settings'];
 
 export default function AdminRoleManagement({ scope, profile: _profile }: { scope: string; profile: Profile }) {
   const { t, language } = usePreferences();
@@ -131,7 +150,7 @@ export default function AdminRoleManagement({ scope, profile: _profile }: { scop
   }
   async function saveCapabilities(){
     if(!selectedUser)return;setCapabilitySaving(true);setError('');setMessage('');
-    try{await rpc('set_user_capabilities',{p_user_id:Number(selectedUser.id),p_capabilities:capabilities});setMessage(t('permissionsSaved'));}
+    try{const ownAccount=Number(selectedUser.id)===_profile.id;const payload=ownAccount?Object.fromEntries(LOCATION_CAPABILITY_KEYS.map(key=>[key,!!capabilities[key]])):capabilities;await rpc('set_user_capabilities',{p_user_id:Number(selectedUser.id),p_capabilities:payload});setMessage(t('permissionsSaved'));}
     catch(e){setError(e instanceof Error?e.message:t('staffProvisioningFailed'));}
     finally{setCapabilitySaving(false);}
   }
