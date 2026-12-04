@@ -25,7 +25,8 @@ export default function EmployeeLocationTracker({scope,profile}:{scope:string;pr
   const cutoff=new Date(`${date}T${saturday?'13:00:00':'17:00:00'}+03:00`).getTime();
   let watch:number|null=null;
   const stopAtCutoff=window.setTimeout(()=>{if(watch!==null)navigator.geolocation.clearWatch(watch);void workday.refetch();},Math.max(0,cutoff-Date.now()));
-  watch=navigator.geolocation.watchPosition(position=>{
+  const options:PositionOptions={enableHighAccuracy:true,maximumAge:0,timeout:20000};
+  const recordPosition=(position:GeolocationPosition)=>{
    if(!alive||busy||Date.now()>=cutoff||Date.now()-lastSent<minimumInterval)return;
    const latitude=position.coords.latitude,longitude=position.coords.longitude,accuracy_m=position.coords.accuracy;
    if(!Number.isFinite(latitude)||!Number.isFinite(longitude))return;
@@ -36,8 +37,13 @@ export default function EmployeeLocationTracker({scope,profile}:{scope:string;pr
     .then(()=>{reportLocationStatus(profile.id,'GPS location is being shared.');void workday.refetch();})
     .catch(error=>reportLocationStatus(profile.id,`GPS was captured but the server rejected the point: ${error instanceof Error?error.message:'upload failed'}.`))
     .finally(()=>{busy=false;});
-  },error=>{if(!alive)return;const message=error.code===1?'Browser GPS permission is denied. Allow location access for this site, then capture a GPS point from Daily Routes.':error.code===3?'The device GPS timed out. Keep the page open and retry from Daily Routes.':'The device could not provide a GPS fix. Check location services and retry from Daily Routes.';reportLocationStatus(profile.id,message);if(error.code===1)void rpc('employee_location_sharing',{p_enabled:false}).finally(()=>void workday.refetch());},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
-  return()=>{alive=false;clearTimeout(stopAtCutoff);navigator.geolocation.clearWatch(watch);};
+  };
+  const reportGpsError=(error:GeolocationPositionError)=>{if(!alive)return;const message=error.code===1?'Browser GPS permission is denied. Allow location access for this site, then capture a GPS point from Daily Routes.':error.code===3?'The device GPS timed out. Keep the page open and retry from Daily Routes.':'The device could not provide a GPS fix. Check location services and retry from Daily Routes.';reportLocationStatus(profile.id,message);if(error.code===1)void rpc('employee_location_sharing',{p_enabled:false}).finally(()=>void workday.refetch());};
+  watch=navigator.geolocation.watchPosition(recordPosition,reportGpsError,options);
+  // Some mobile browsers suspend watchPosition between page focus events.
+  // Polling at the configured interval keeps the route sampled during movement.
+  const sampleTimer=window.setInterval(()=>{if(alive&&Date.now()<cutoff)navigator.geolocation.getCurrentPosition(recordPosition,reportGpsError,options);},Math.max(30_000,minimumInterval));
+  return()=>{alive=false;clearTimeout(stopAtCutoff);clearInterval(sampleTimer);navigator.geolocation.clearWatch(watch);};
  },[profile.role,workday.data?.id,workday.data?.date,workday.data?.ended_at,workday.data?.tracking_active,settings.data?.update_interval_seconds,settings.data?.minimum_distance_meters,settings.data?.maximum_accuracy_meters]);
  return null;
 }
