@@ -7,7 +7,7 @@ create or replace function charm.start_workday() returns bigint
 language plpgsql security definer set search_path='' as $$
 declare
  a bigint:=charm.require_actor();
- id bigint;
+ v_workday_id bigint;
  w charm.workdays;
  d date:=(clock_timestamp() at time zone 'Africa/Nairobi')::date;
  started timestamptz:=clock_timestamp();
@@ -24,12 +24,12 @@ begin
  select * into w from charm.workdays where salesperson_id=a and date=d for update;
  if found then
   if w.ended_at is not null then raise exception 'alreadyReviewed';end if;
-  id:=w.id;
+  v_workday_id:=w.id;
   started:=w.started_at;
  else
   insert into charm.workdays(salesperson_id,date,started_at,ended_at,tracking_active,tracking_stopped_at)
   values(a,d,started,case when started>=charm.workforce_scheduled_end(d) then started end,false,null)
-  returning workdays.id into id;
+  returning workdays.id into v_workday_id;
  end if;
 
  cutoff:=charm.workforce_scheduled_end(d);
@@ -51,13 +51,13 @@ begin
   clock_in=excluded.clock_in,clock_out=excluded.clock_out,status='present',
   notes='Started from daily route',recorded_by=a,updated_at=now();
 
- update charm.workdays set tracking_active=false,tracking_stopped_at=null where workdays.id=id;
+ update charm.workdays set tracking_active=false,tracking_stopped_at=null where workdays.id=v_workday_id;
  if clock_timestamp()>=cutoff then
   update charm.workdays set ended_at=greatest(started_at,cutoff),tracking_active=false,
-   tracking_stopped_at=coalesce(tracking_stopped_at,cutoff) where workdays.id=id and ended_at is null;
+   tracking_stopped_at=coalesce(tracking_stopped_at,cutoff) where workdays.id=v_workday_id and ended_at is null;
  end if;
- perform charm.audit('workdayStarted','workdays',id);
- return id;
+ perform charm.audit('workdayStarted','workdays',v_workday_id);
+ return v_workday_id;
 end$$;
 
 create or replace function charm.employee_workday_status() returns jsonb
