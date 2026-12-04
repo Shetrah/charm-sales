@@ -158,9 +158,6 @@ export default function AdminNavigation() {
       <NavLink to="/admin/users" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
         <Users size={16}/><span>{t('userManagementTitle')}</span>
       </NavLink>
-      <NavLink to="/admin/roles" end className={({isActive})=>`admin-mgmt-link${isActive?' active':''}`}>
-        <KeyRound size={16}/><span>{t('roleManagementTitle')}</span>
-      </NavLink>
       <div className="admin-navigation-footnote">
         <ShieldCheck size={14} />
         <span>{t('centralOversightNote')}</span>

@@ -7,7 +7,7 @@ import { usePreferences } from './i18n';
 import { rpc, supabase } from './lib/supabase';
 import { databaseError } from './lib/errors';
 import { nairobiDate, type Profile, type Row } from './lib/data';
-import { formatBusinessDate } from './lib/dates';
+import { formatBusinessDate, formatBusinessDateTime } from './lib/dates';
 import { formatMoney } from './finance';
 
 import { StaffAvatar, StaffDetail } from './Team';
@@ -101,7 +101,7 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
  }});
  const performanceRange=performanceDates(performancePeriod,today,performanceFrom,performanceTo);
  const salesSummary = useQuery({queryKey:[scope,'people','sales',performanceRange.from,performanceRange.to],enabled:admin&&tab==='team',queryFn:()=>rpc<Row>('people_sales_summary',{p_from:performanceRange.from,p_to:performanceRange.to})});
- const attendance = useQuery({queryKey:[scope,'people','attendance',range.from,range.to],queryFn:()=>rpc<Row>('attendance_report',{p_from:range.from,p_to:range.to})});
+ const attendance = useQuery<Row[]>({queryKey:[scope,'people','attendance',range.from,range.to],enabled:tab==='attendance',queryFn:()=>rpc<Row[]>('hr_work_sessions_list',{p_from:range.from,p_to:range.to,p_employee:null})});
  const leaveTypes = useQuery({queryKey:[scope,'people','leave-types'],queryFn:async()=>{
   const {data,error} = await supabase!.from('leave_types').select('*').eq('active',true).order('id');
   if (error) throw databaseError(error); return (data ?? []) as Row[];
@@ -124,11 +124,15 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
  const userById = useMemo(()=>new Map((users.data ?? []).map(row => [String(row.id),row])),[users.data]);
  const tiersByRule = useMemo(()=>{const map = new Map<string,Row[]>();for (const tier of tiers.data ?? []){const key = String(tier.rule_id);map.set(key,[...(map.get(key) ?? []),tier]);}return map;},[tiers.data]);
  const clientsByOwner = useMemo(()=>{const map = new Map<string,Row[]>();for (const client of clients.data ?? []){const key = String(client.salesperson_id);map.set(key,[...(map.get(key) ?? []),client]);}return map;},[clients.data]);
- const attendanceRows: Row[] = attendance.data?.rows ?? [];
- const attendanceTotals: Row[] = attendance.data?.totals ?? [];
+ const attendanceRows: Row[] = attendance.data ?? [];
+ const attendanceTotals: Row[] = Object.values(attendanceRows.reduce<Record<string,Row>>((groups,row)=>{
+  const key=String(row.employee_id);const current=groups[key]??{employee_id:row.employee_id,name:row.employee_name,staff_code:row.staff_code,days:0,sessions:0,hours:0,open_sessions:0,worked_dates:[]};
+  const dates=current.worked_dates as string[];const workDate=String(row.work_date);if(!dates.includes(workDate)){dates.push(workDate);current.days=dates.length;}
+  current.sessions=Number(current.sessions)+1;current.hours=Number(current.hours)+Number(row.hours||0);if(!row.ended_at)current.open_sessions=Number(current.open_sessions)+1;
+  groups[key]=current;return groups;
+ },{}));
  const commissionRows: Row[] = commission.data?.rows ?? [];
  const commissionTotals: Row = commission.data?.totals ?? {};
- const policy: Row|null = attendance.data?.policy ?? null;
  const pendingLeave = (leaveRequests.data ?? []).filter(row => row.status === 'pending');
  const balanceRows: Row[] = Array.isArray(balances.data) ? balances.data : [];
  const staffRows = admin ? (directory.data ?? []) : (users.data ?? []).filter(row => row.role === 'salesperson' || row.role === 'admin');
@@ -136,8 +140,8 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
   const needle = search.trim().toLowerCase(); if (!needle) return true;
   return [row.name,row.staff_code,row.phone,row.territory].some(value => String(value ?? '').toLowerCase().includes(needle));
  });
- const visibleTotals = attendanceFilter ? attendanceTotals.filter(row => String(row.salesperson_id) === attendanceFilter) : attendanceTotals;
- const presentTotal = sum(visibleTotals,'present'); const dayTotal = sum(visibleTotals,'days'); const hoursTotal = sum(visibleTotals,'hours');
+ const visibleTotals = attendanceFilter ? attendanceTotals.filter(row => String(row.employee_id) === attendanceFilter) : attendanceTotals;
+ const presentTotal = sum(visibleTotals,'sessions'); const dayTotal = sum(visibleTotals,'days'); const hoursTotal = sum(visibleTotals,'hours');
 
  const refresh = async (message: string) => { await qc.invalidateQueries({queryKey:[scope,'people']}); if (message) { setNotice(t(message)); setTimeout(()=>setNotice(''),4500); } };
  async function run(action: () => Promise<unknown>, message: string) {
@@ -164,7 +168,7 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
   </nav>
   <div className="field-cards people-kpis">
    {admin&&<DynamicButton type="button" className="card field-card" onClick={()=>setTab('team')}><span className="eyebrow">{t('staffsNav')}</span><strong>{staffRows.filter(row=>row.active).length}</strong><small>{staffRows.length} {t('staff').toLowerCase()}</small><Users size={19}/></DynamicButton>}
-   <DynamicButton type="button" className="card field-card" onClick={()=>setTab('attendance')}><span className="eyebrow">{t('presentDays')}</span><strong>{presentTotal}/{dayTotal}</strong><small>{t('hoursPp')}: {hoursTotal.toFixed(1)}</small><CalendarCheck size={19}/></DynamicButton>
+   <DynamicButton type="button" className="card field-card" onClick={()=>setTab('attendance')}><span className="eyebrow">Recorded work sessions</span><strong>{presentTotal}</strong><small>{hoursTotal.toFixed(1)} total hours · {dayTotal} employee workdays</small><CalendarCheck size={19}/></DynamicButton>
    <DynamicButton type="button" className="card field-card" onClick={()=>setTab('leave')}><span className="eyebrow">{t('pendingLeave')}</span><strong>{pendingLeave.length}</strong><small>{t('leaveBalance')}</small><CalendarDays size={19}/></DynamicButton>
    <DynamicButton type="button" className="card field-card" onClick={()=>setTab('commissions')}><span className="eyebrow">{t('commissionEarned')}</span><strong>{formatMoney(commissionTotals.earned ?? 0,language)}</strong><small>{t('commissionPending')}: {formatMoney(commissionTotals.pending ?? 0,language)}</small><Coins size={19}/></DynamicButton>
   </div>
@@ -195,19 +199,18 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
   {tab==='attendance'&&<section className="people-section">
    <div className="card people-toolbar">
     <PerformancePeriodFilter t={t} language={language} period={performancePeriod} onPeriod={setPerformancePeriod} from={performanceFrom} to={performanceTo} onFrom={setPerformanceFrom} onTo={setPerformanceTo}/>
-    {admin&&<Field label="staffFilter"><select value={attendanceFilter} onChange={event=>setAttendanceFilter(event.target.value)}><option value="">{t('allStaff')}</option>{staffRows.map(person=><option key={person.id} value={person.id}>{person.name} · {person.staff_code}</option>)}</select></Field>}
+    {admin&&<Field label="staffFilter"><select value={attendanceFilter} onChange={event=>setAttendanceFilter(event.target.value)}><option value="">{t('allStaff')}</option>{attendanceTotals.map(person=><option key={person.employee_id} value={person.employee_id}>{person.name} · {person.staff_code}</option>)}</select></Field>}
     <DynamicButton type="button" className="primary" onClick={()=>setRange(performanceRange)}>{t('applyRange')}</DynamicButton>
-    <DynamicButton type="button" disabled={!attendanceRows.length} onClick={()=>downloadCsv(`attendance-${range.from}-${range.to}.csv`,[t('staffCode'),t('name'),t('date'),t('attendanceStatus'),t('hoursPp'),t('visitCount')],(attendanceFilter?attendanceRows.filter(row=>String(row.salesperson_id)===attendanceFilter):attendanceRows).map(row=>[row.staff_code,row.name,row.day,row.status,row.hours,row.visit_count]))}><Download size={16}/>{t('exportAttendance')}</DynamicButton>
+    <DynamicButton type="button" disabled={!attendanceRows.length} onClick={()=>downloadCsv(`attendance-${range.from}-${range.to}.csv`,[t('staffCode'),t('name'),t('date'),t('timeIn'),t('timeOut'),t('hoursPp'),'Source'],(attendanceFilter?attendanceRows.filter(row=>String(row.employee_id)===attendanceFilter):attendanceRows).map(row=>[row.staff_code,row.employee_name,row.work_date,row.started_at?formatBusinessDateTime(String(row.started_at),language):'',row.ended_at?formatBusinessDateTime(String(row.ended_at),language):'In progress',Number(row.hours||0).toFixed(2),row.source==='sales_route'?'Daily sales route':'Employee check-in']))}><Download size={16}/>{t('exportAttendance')}</DynamicButton>
    </div>
-   <p className="field-note">{t('attendanceScopeNote')}</p>
+   <p className="field-note">Attendance is based on each employee’s system check-in and check-out. Monthly work-hour totals are available to HR for salary preparation; active shifts continue accumulating until checkout or the scheduled cutoff.</p>
    {attendance.isPending?<Loading/>:attendance.isError?<ErrorNotice error={attendance.error} retry={()=>attendance.refetch()}/>:<>
-    <div className="people-summary-grid">{visibleTotals.map(row=><DynamicButton type="button" className="card people-summary" key={row.salesperson_id} onClick={()=>setAttendanceStaff(row)}>
-     <header><div><strong>{row.name}</strong><span>{row.staff_code}</span></div><span className="people-hours">{Number(row.hours ?? 0).toFixed(1)} h</span></header>
-     <div className="people-summary-bars"><span><em>{t('presentDays')}</em><strong>{row.present}/{row.days}</strong></span><span><em>{t('fullDays')}</em><strong>{row.full}</strong></span><span><em>{t('partialDays')}</em><strong>{row.partial}</strong></span><span><em>{t('absentDays')}</em><strong>{row.absent}</strong></span><span><em>{t('leaveDays')}</em><strong>{row.leave}</strong></span></div>
-     <div className="people-meter"><div style={{width:`${row.days?Math.min(100,Number(row.present)/Number(row.days)*100):0}%`}}/></div>
-    </DynamicButton>)}</div>
+    <div className="people-summary-grid">{visibleTotals.map(row=><article className="card people-summary people-hours-summary" key={row.employee_id}>
+     <header><div><strong>{row.name}</strong><span>{row.staff_code||'—'}</span></div><span className="people-hours">{Number(row.hours||0).toFixed(1)} h</span></header>
+     <div className="people-summary-bars"><span><em>Days checked in</em><strong>{row.days}</strong></span><span><em>Work sessions</em><strong>{row.sessions}</strong></span><span><em>Recorded hours</em><strong>{Number(row.hours||0).toFixed(1)} h</strong></span><span><em>Still active</em><strong>{row.open_sessions}</strong></span></div>
+     <div className="people-meter"><div style={{width:`${row.sessions?Math.min(100,Number(row.days)/Number(row.sessions)*100):0}%`}}/></div>
+    </article>)}</div>
     {visibleTotals.length===0&&<p className="field-empty">{t('noAttendance')}</p>}
-    {admin&&<section className="card people-policy"><header><h2>{t('attendancePolicy')}</h2><ShieldCheck size={18}/></header><PolicyEditor policy={policy} busy={busy} onSave={value=>run(()=>rpc('save_attendance_policy',value),'attendancePolicySaved')}/><p className="field-note">{t('attendancePolicyHint')} {t('correctionsHint')}</p></section>}
    </>}
   </section>}
 
@@ -273,7 +276,7 @@ export default function PeoplePerformance({scope,profile}:{scope:string;profile:
   </section>}
 
   {staffProfile&&<StaffDetail row={staffProfile} scope={scope} currentUserId={profile.id} canEditPhoto={profile.role==='admin'||Number(staffProfile.id)===profile.id} onClose={()=>setStaffProfile(null)} onSaved={()=>{void refresh('');}}/>}
-  {attendanceStaff&&<AttendanceDetail staff={attendanceStaff} rows={attendanceRows.filter(row=>String(row.salesperson_id)===String(attendanceStaff.salesperson_id))} admin={admin} language={language} t={t} busy={busy} onClose={()=>setAttendanceStaff(null)} onCorrect={row=>{setAttendanceStaff(null);setCorrection(row);}}/>}
+  {attendanceStaff&&<AttendanceDetail staff={attendanceStaff} rows={attendanceRows.filter(row=>String(row.employee_id)===String(attendanceStaff.employee_id))} admin={false} language={language} t={t} busy={busy} onClose={()=>setAttendanceStaff(null)} onCorrect={()=>undefined}/>}
   {correction&&<AttendanceCorrection row={correction} onClose={()=>setCorrection(null)} onSaved={async message=>{setCorrection(null);await run(async()=>undefined,message);}}/>}
   {leaveEditor&&<LeaveEditor profile={profile} admin={admin} users={staffRows} types={leaveTypes.data ?? []} request={leaveEditor==='new'?null:leaveEditor} busy={busy} setBusy={setBusy} error={error} setError={setError} onClose={()=>setLeaveEditor(null)} onSaved={async message=>{setLeaveEditor(null);await refresh(message);}}/>}
   {leaveDecision&&<LeaveDecision request={leaveDecision} onClose={()=>setLeaveDecision(null)} onSaved={async message=>{setLeaveDecision(null);await run(async()=>undefined,message);}} busy={busy} error={error}/>}
