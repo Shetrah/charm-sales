@@ -30,10 +30,11 @@ export default function EmployeeLocationTracker({scope,profile}:{scope:string;pr
    if(!alive||busy||Date.now()>=cutoff||Date.now()-lastSent<minimumInterval)return;
    const latitude=position.coords.latitude,longitude=position.coords.longitude,accuracy_m=position.coords.accuracy;
    if(!Number.isFinite(latitude)||!Number.isFinite(longitude))return;
-   if(accuracy_m>maximumAccuracy){reportLocationStatus(profile.id,`GPS fix accuracy is ±${Math.round(accuracy_m)} m; the tracking limit is ±${maximumAccuracy} m. Move outdoors or ask an administrator to adjust the accuracy limit.`);return;}
+   if(accuracy_m<1||accuracy_m>maximumAccuracy){reportLocationStatus(profile.id,`GPS fix accuracy is ±${Math.round(accuracy_m)} m; the accepted range is 1–${maximumAccuracy} m. Move outdoors or ask an administrator to adjust the accuracy limit.`);return;}
    if(lastPosition&&distance(lastPosition.latitude,lastPosition.longitude,latitude,longitude)<minimumDistance&&Date.now()-lastSent<5*60_000)return;
    busy=true;lastSent=Date.now();lastPosition={latitude,longitude};
-   void rpc('location_batch',{p_workday:Number(day.id),p_points:[{latitude,longitude,accuracy_m,submission_key:crypto.randomUUID(),recorded_at:new Date(position.timestamp).toISOString()}]})
+   // Use browser receipt time rather than the device's GPS clock, which may be skewed.
+   void rpc('location_batch',{p_workday:Number(day.id),p_points:[{latitude,longitude,accuracy_m,submission_key:crypto.randomUUID(),recorded_at:new Date().toISOString()}]})
     .then(()=>{reportLocationStatus(profile.id,'GPS location is being shared.');void workday.refetch();})
     .catch(error=>reportLocationStatus(profile.id,`GPS was captured but the server rejected the point: ${error instanceof Error?error.message:'upload failed'}.`))
     .finally(()=>{busy=false;});
