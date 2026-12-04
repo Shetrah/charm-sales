@@ -22,6 +22,7 @@ export const fieldWords = {
  stopNumber:['Stop','地点'],
  noMatchingPlannedStop:['No matching planned stop found','未找到匹配的计划拜访地点'],
  visitLocationsMap:['Sales visit locations','销售拜访地点'],
+ directions:['Directions','路线导航'],showOnMap:['Show on map','在地图上显示'],recordedSalesVisits:['Recorded sales visits','已记录的销售拜访'],selectVisitToFocus:['Choose a visit to focus its check-in point on the map, or open directions to navigate there.','选择拜访以在地图上定位签到点，或打开导航前往。'],selectVisitMapHint:['Select to focus map','选择以定位地图'],
  mapShowsPlanLink:['Recorded check-ins are shown on the map and linked to their planned work stops.','地图显示已记录的签到位置，并关联到相应的工作计划地点。'],
  mappedVisits:['Mapped visits','已定位拜访'],
  openFullMap:['Open full map','打开完整地图'],
