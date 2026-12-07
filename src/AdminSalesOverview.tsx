@@ -6,7 +6,7 @@ import { rpc } from './lib/supabase';
 import { supabase } from './lib/supabase';
 import type { Profile, Row } from './lib/data';
 import { nairobiDate } from './lib/data';
-import { formatBusinessDateTime } from './lib/dates';
+import { addBusinessDays, businessInputToInstant, formatBusinessDateTime } from './lib/dates';
 import { formatMoney } from './lib/presentation';
 import { periodPresets, fetchAdminSales, type AdminPeriod } from './lib/adminOverview';
 import { Loading, ErrorNotice } from './components';
@@ -114,9 +114,21 @@ export default function AdminSalesOverview({ scope, profile }: { scope: string; 
     queryFn: async () => {
       if (!supabase) throw new Error('configuration');
       const { data, error } = await supabase.from('visits')
-        .select('*').order('updated_at', { ascending: false }).limit(50);
+        .select('*').gte('check_in_at', businessInputToInstant(`${from}T00:00`)).lt('check_in_at', businessInputToInstant(`${addBusinessDays(to, 1)}T00:00`)).order('check_in_at', { ascending: false }).limit(500);
       if (error) throw error;
-      return data as Row[];
+      const visits = (data ?? []) as Row[];
+      if (!visits.length) return [];
+      const clientIds = [...new Set(visits.map(row => row.client_id))];
+      const ownerIds = [...new Set(visits.map(row => row.salesperson_id))];
+      const [clients, people] = await Promise.all([
+        supabase.from('clients').select('id,name').in('id', clientIds),
+        supabase.from('users').select('id,name,staff_code').in('id', ownerIds),
+      ]);
+      if (clients.error) throw clients.error;
+      if (people.error) throw people.error;
+      const clientNames = new Map((clients.data ?? []).map(row => [row.id, row.name]));
+      const staff = new Map((people.data ?? []).map(row => [row.id, row]));
+      return visits.map(row => ({ ...row, client_name: clientNames.get(row.client_id), salesperson_name: staff.get(row.salesperson_id)?.name, staff_code: staff.get(row.salesperson_id)?.staff_code }));
     },
   });
 
@@ -324,15 +336,17 @@ export default function AdminSalesOverview({ scope, profile }: { scope: string; 
             <div className="admin-dept-table-wrap">
               <table className="admin-dept-table">
                 <thead>
-                  <tr><th>Client</th><th>Purpose / Notes</th><th>Visit Date</th><th>Follow-up Date</th></tr>
+                  <tr><th>Salesperson / staff ID</th><th>Client</th><th>Outcome / discussion</th><th>Visit Date</th><th>Opportunity</th><th>Follow-up / owner / due</th></tr>
                 </thead>
                 <tbody>
                   {(visitsQuery.data ?? []).map((r: Row) => (
                     <tr key={r.id}>
+                      <td>{r.salesperson_name ?? `#${r.salesperson_id}`}<small style={{ display: 'block', color: 'var(--cm-muted)' }}>{r.staff_code ?? `#${r.salesperson_id}`}</small></td>
                       <td>{r.client_name ?? r.client_id ?? '—'}</td>
-                      <td>{r.purpose ?? r.notes ?? '—'}</td>
+                      <td>{r.outcome ?? (r.check_out_at ? 'Completed' : 'In progress')}{r.discussion && <small style={{ display: 'block', color: 'var(--cm-muted)' }}>{r.discussion}</small>}</td>
                       <td>{r.check_in_at ? formatBusinessDateTime(r.check_in_at, language) : r.visit_date ?? '—'}</td>
-                      <td>{r.follow_up_date ?? '—'}</td>
+                      <td>{r.sales_opportunities ?? '—'}</td>
+                      <td>{r.next_action ?? '—'}<small style={{ display: 'block', color: 'var(--cm-muted)' }}>{r.follow_up_owner ? `Owner #${r.follow_up_owner}` : 'Unassigned'} · {r.follow_up_date ?? 'No due date'}</small></td>
                     </tr>
                   ))}
                 </tbody>

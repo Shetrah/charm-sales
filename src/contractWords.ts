@@ -33,6 +33,7 @@ export const contractWords = {
  documentInvalid:['Choose a JPEG, PNG, WebP or PDF file.','请选择JPEG、PNG、WebP或PDF文件。'],
  invalidDocument:['The document type, size or page count is invalid.','文件类型、大小或页数无效。'],
  reportIncomplete:['Complete every required report field before closing the visit.','关闭拜访前请填写所有必需的报告字段。'],
+ followUpDateRequired:['Set a follow-up deadline when recording an opportunity or action.','记录商机或行动时，请设置跟进截止日期。'],
  contractRequired:['Attach the signed contract before submitting.','提交前请附加已签署合同。'],
  documentTooLarge:['This file is larger than 20 MB. Choose a smaller file or retake the photo.','此文件超过20 MB。请选择较小文件或重新拍摄。'],
  documentUploadFailed:['The document could not be uploaded. Check your connection and retry.','无法上传文件。请检查网络后重试。'],
