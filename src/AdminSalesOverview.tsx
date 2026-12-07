@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight, FileText, Receipt, Route } from 'lucide-react';
 import { rpc } from './lib/supabase';
 import { supabase } from './lib/supabase';
 import type { Profile, Row } from './lib/data';
@@ -165,6 +166,30 @@ export default function AdminSalesOverview({ scope, profile }: { scope: string; 
           </>
         )}
       </div>
+
+      <section className="admin-sales-workflows" aria-label={t('fieldSalesOversight')}>
+        <header><div><span className="eyebrow">{t('fieldSalesOversight')}</span><p>{t('fieldSalesOversightHint')}</p></div></header>
+        <div className="admin-sales-workflow-grid">
+          <article className="admin-sales-workflow-card is-pink">
+            <span className="admin-sales-workflow-icon"><Receipt size={18}/></span>
+            <div><h2>{t('dailyTravelExpenseRequest')}</h2><p>{t('dailyTravelExpenseRequestHint')}</p></div>
+            <Link to="/expenses?tab=requests">{t('reviewTravelRequests')} <ArrowUpRight size={15}/></Link>
+          </article>
+          <article className="admin-sales-workflow-card is-blue">
+            <span className="admin-sales-workflow-icon"><Route size={18}/></span>
+            <div><h2>{t('routeReportsAndTracking')}</h2><p>{t('routeReportsAndTrackingHint')}</p></div>
+            <div className="admin-sales-workflow-links">
+              <Link to="/plans?tab=itineraries">{t('reviewItineraries')} <ArrowUpRight size={15}/></Link>
+              <Link to="/plans?tab=tripTracking">{t('openTripTracking')} <ArrowUpRight size={15}/></Link>
+            </div>
+          </article>
+          <article className="admin-sales-workflow-card is-green">
+            <span className="admin-sales-workflow-icon"><FileText size={18}/></span>
+            <div><h2>{t('dailyWorkReport')}</h2><p>{t('dailyWorkReportHint')}</p></div>
+            <Link to="/reports">{t('reviewWorkReports')} <ArrowUpRight size={15}/></Link>
+          </article>
+        </div>
+      </section>
 
       <div className="admin-dept-tabs">
         {TABS.map(tabItem => (

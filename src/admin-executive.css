@@ -228,6 +228,15 @@
 .admin-tree-link.active::before { display: none !important; }
 .admin-tree-link-marker { flex: 0 0 5px; width: 5px; height: 5px; margin-top: 5px; border-radius: 50%; background: rgba(135,224,216,.62); }
 .admin-tree-link.active .admin-tree-link-marker { background: #7ff0e8; box-shadow: 0 0 0 3px rgba(127,240,232,.13); }
+.admin-tree-tone-pink > summary { color: #ffc1df; }
+.admin-tree-tone-blue > summary { color: #b9dcff; }
+.admin-tree-tone-green > summary { color: #b7f1c5; }
+.admin-tree-link.admin-tree-tone-pink .admin-tree-link-marker { background: #f38dbd; }
+.admin-tree-link.admin-tree-tone-blue .admin-tree-link-marker { background: #83bdff; }
+.admin-tree-link.admin-tree-tone-green .admin-tree-link-marker { background: #7bda95; }
+.admin-tree-link.admin-tree-tone-pink.active .admin-tree-link-marker { background: #ffc1df; box-shadow: 0 0 0 3px rgba(243,141,189,.17); }
+.admin-tree-link.admin-tree-tone-blue.active .admin-tree-link-marker { background: #b9dcff; box-shadow: 0 0 0 3px rgba(131,189,255,.17); }
+.admin-tree-link.admin-tree-tone-green.active .admin-tree-link-marker { background: #b7f1c5; box-shadow: 0 0 0 3px rgba(123,218,149,.17); }
 .admin-navigation-footnote { display: flex; align-items: flex-start; gap: 7px; margin: 12px 7px 5px; padding: 10px 9px; border-top: 1px solid rgba(255,255,255,.1); color: rgba(217,212,249,.58); font-size: 10px; line-height: 1.45; }
 .admin-navigation-footnote svg { flex: 0 0 auto; color: #8ee5dc; }
 

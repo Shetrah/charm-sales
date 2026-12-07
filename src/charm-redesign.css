@@ -667,3 +667,21 @@ dialog::backdrop { background: rgba(15,10,45,.56); backdrop-filter: blur(4px); }
   .production-kpis, .logistics-kpis, .people-kpis, .report-metrics { grid-template-columns:minmax(0,1fr); }
   .people-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+.admin-sales-workflows { margin:0 0 19px; }
+.admin-sales-workflows > header { margin:0 0 10px; }
+.admin-sales-workflows > header .eyebrow { color:var(--cm-teal-deep); font-weight:800; letter-spacing:.11em; }
+.admin-sales-workflows > header p { margin:4px 0 0; color:var(--cm-muted); font-size:11px; }
+.admin-sales-workflow-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.admin-sales-workflow-card { --workflow-accent:#6072d8; --workflow-tint:#f1f3ff; display:grid; grid-template-columns:38px minmax(0,1fr); align-content:start; align-items:start; gap:10px 12px; min-width:0; padding:15px; border:1px solid color-mix(in srgb,var(--workflow-accent) 28%,var(--cm-border)); border-top:3px solid var(--workflow-accent); border-radius:14px; background:linear-gradient(145deg,var(--cm-surface),color-mix(in srgb,var(--workflow-tint) 58%,var(--cm-surface))); box-shadow:0 5px 16px rgba(31,25,82,.035); }
+.admin-sales-workflow-card.is-pink { --workflow-accent:#c43c83; --workflow-tint:#fff0f6; }
+.admin-sales-workflow-card.is-blue { --workflow-accent:#397dcb; --workflow-tint:#edf6ff; }
+.admin-sales-workflow-card.is-green { --workflow-accent:#318d58; --workflow-tint:#effbf2; }
+.admin-sales-workflow-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:11px; color:var(--workflow-accent); background:var(--workflow-tint); }
+.admin-sales-workflow-card h2 { margin:1px 0 4px; color:var(--cm-text); font-size:13px; font-weight:780; line-height:1.35; }
+.admin-sales-workflow-card p { margin:0; color:var(--cm-muted); font-size:10.5px; line-height:1.5; }
+.admin-sales-workflow-card > a, .admin-sales-workflow-links a { display:inline-flex; align-items:center; gap:5px; width:max-content; max-width:100%; color:var(--workflow-accent); font-size:10.5px; font-weight:750; text-decoration:none; }
+.admin-sales-workflow-card > a { grid-column:2; margin-top:1px; }
+.admin-sales-workflow-card a:hover { text-decoration:underline; }
+.admin-sales-workflow-links { grid-column:2; display:flex; flex-wrap:wrap; gap:8px 14px; }
+@media (max-width:900px) { .admin-sales-workflow-grid { grid-template-columns:1fr; } }

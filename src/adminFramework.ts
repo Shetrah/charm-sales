@@ -148,19 +148,28 @@ export const adminFramework: AdminFrameworkNode[] = [
             { id: 'full-time-declaration', label: 'Declare', children: [
               { id: 'full-time-application-approval', label: 'Application / Approval', to: '/admin/sales/application/full-time' },
             ] },
-            { id: 'full-time-itinerary', label: 'Itinerary', children: [
+            { id: 'full-time-travel-request', label: 'Daily Travel Expense Request', to: '/expenses?tab=requests' },
+            { id: 'full-time-itinerary', label: 'Route Reports & Tracking', children: [
               { id: 'full-time-itinerary-list', label: 'Itineraries', to: '/plans?tab=itineraries' },
-              { id: 'full-time-travel-requests', label: 'Travel Requests', to: '/expenses?tab=requests' },
               { id: 'full-time-trip-tracking', label: 'Trip Tracking', to: '/plans?tab=tripTracking' },
               { id: 'full-time-travel-history', label: 'History', to: '/plans?tab=history' },
             ] },
-            { id: 'full-time-report', label: 'Report', children: [
+            { id: 'full-time-report', label: 'Daily Work Report', children: [
               { id: 'full-time-work-report', label: 'Work Report', to: '/reports' },
             ] },
           ] },
           { id: 'part-time-sales', label: 'Part-Time Sales', children: [
             { id: 'part-time-declaration', label: 'Declare', children: [
               { id: 'part-time-application-approval', label: 'Application / Approval', to: '/admin/sales/application/part-time' },
+            ] },
+            { id: 'part-time-travel-request', label: 'Daily Travel Expense Request', to: '/expenses?tab=requests' },
+            { id: 'part-time-itinerary', label: 'Route Reports & Tracking', children: [
+              { id: 'part-time-itinerary-list', label: 'Itineraries', to: '/plans?tab=itineraries' },
+              { id: 'part-time-trip-tracking', label: 'Trip Tracking', to: '/plans?tab=tripTracking' },
+              { id: 'part-time-travel-history', label: 'History', to: '/plans?tab=history' },
+            ] },
+            { id: 'part-time-report', label: 'Daily Work Report', children: [
+              { id: 'part-time-work-report', label: 'Work Report', to: '/reports' },
             ] },
           ] },
         ],

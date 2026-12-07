@@ -17,7 +17,7 @@ import { enrich } from './lib/insights';
 interface WorkReportPageProps {
   scope: string;
   profile: Profile;
-  employmentType: 'full_time' | 'part_time';
+  employmentType: 'all' | 'full_time' | 'part_time';
   title: string;
   titleZh: string;
   eyebrow: string;
@@ -49,8 +49,9 @@ export default function WorkReportShared({
   const { t, language } = usePreferences();
   const today = nairobiDate();
   const presets = periodPresets(today);
-  const [period, setPeriod] = useState<AdminPeriod>(presets[0]);
+  const [period, setPeriod] = useState<AdminPeriod>(presets[presets.length - 1]);
   const [status, setStatus] = useState('');
+  const [salesperson, setSalesperson] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Row | null>(null);
@@ -60,18 +61,26 @@ export default function WorkReportShared({
   const [actionError, setActionError] = useState<unknown>(null);
   const qc = useQueryClient();
   const PAGE_SIZE = 50;
+  const staff = useQuery({
+    queryKey: [scope, 'work-report-salespeople'],
+    queryFn: async () => {
+      const { data, error } = await supabase!.from('users').select('id,name,staff_code').eq('role', 'salesperson').order('name');
+      if (error) throw error;
+      return (data ?? []) as Row[];
+    },
+  });
 
   // Query reports directly — the admin_work_reports RPC may not be deployed yet.
   // We fall back to querying the reports table directly with admin access.
   const q = useQuery({
-    queryKey: [scope, 'admin-work-reports', employmentType, period.from, period.to, status, page],
+    queryKey: [scope, 'admin-work-reports', employmentType, period.from, period.to, status, salesperson, page],
     queryFn: async (): Promise<{ rows: Row[]; total: number }> => {
       // Try the RPC first; if it 404s, fall back to direct table query
       try {
         const result = await rpc<{ rows: Row[]; total: number }>('admin_work_reports', {
           p_from: period.from, p_to: period.to,
           p_employment_type: employmentType,
-          p_status: status || '', p_salesperson: null, p_page: page,
+          p_status: status || '', p_salesperson: salesperson ? Number(salesperson) : null, p_page: page,
         });
         if (result && Array.isArray(result.rows)) return result;
       } catch {
@@ -86,6 +95,7 @@ export default function WorkReportShared({
         .order('date', { ascending: false })
         .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
       if (status) q = q.eq('status', status);
+      if (salesperson) q = q.eq('salesperson_id', Number(salesperson));
 
       const { data, error, count } = await q;
       if (error) throw error;
@@ -115,6 +125,7 @@ export default function WorkReportShared({
         }))
         .filter(r => {
           const et = empMap[(r as Row).salesperson_id] ?? 'permanent';
+          if (employmentType === 'all') return true;
           if (employmentType === 'part_time') return ['part_time', 'casual', 'intern'].includes(et);
           return !['part_time', 'casual', 'intern'].includes(et);
         });
@@ -206,6 +217,11 @@ export default function WorkReportShared({
             </button>
           ))}
         </div>
+        <select className="wr-select" value={salesperson}
+          onChange={e => { setSalesperson(e.target.value); setPage(1); }}>
+          <option value="">{zh ? '所有销售员' : 'All salespeople'}</option>
+          {(staff.data ?? []).map(person => <option key={person.id} value={person.id}>{person.name}{person.staff_code ? ` · ${person.staff_code}` : ''}</option>)}
+        </select>
         <select className="wr-select" value={status}
           onChange={e => { setStatus(e.target.value); setPage(1); }}>
           <option value="">{t('all')}</option>

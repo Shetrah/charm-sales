@@ -51,14 +51,12 @@ const nodeKey: Record<string, string> = {
   'payroll-record-retention':'payrollRecordRetention',
   'sales-team':'sales','full-time-sales':'fullTimeSales','part-time-sales':'partTimeSales',
   'full-time-declaration':'declare','full-time-application-approval':'applicationApproval',
-  'full-time-itinerary':'itinerary','full-time-itinerary-list':'fieldItineraries','full-time-trip-tracking':'tripTracking',
+  'full-time-travel-request':'dailyTravelExpenseRequest','full-time-itinerary':'routeReportsAndTracking','full-time-itinerary-list':'fieldItineraries','full-time-trip-tracking':'tripTracking',
   'full-time-travel-history':'fieldHistory',
-  'full-time-travel-requests':'fieldRequests',
-  'full-time-report':'report','full-time-work-report':'workReport',
+  'full-time-report':'dailyWorkReport','full-time-work-report':'workReport',
   'part-time-declaration':'declare','part-time-application-approval':'applicationApproval',
-  'part-time-itinerary':'itinerary','part-time-trip-tracking':'tripTracking',
-  'part-time-plan':'plans','part-time-travel-requests':'fieldRequests',
-  'part-time-report':'report','part-time-work-report':'workReport',
+  'part-time-travel-request':'dailyTravelExpenseRequest','part-time-itinerary':'routeReportsAndTracking','part-time-itinerary-list':'fieldItineraries','part-time-trip-tracking':'tripTracking','part-time-travel-history':'fieldHistory',
+  'part-time-report':'dailyWorkReport','part-time-work-report':'workReport',
   'customers':'customers','cooperating-clients':'cooperatingClients',
   'cooperating-agents':'agent','cooperating-agents-info':'customerInformation',
   'cooperating-agents-contracts':'contractFiles','cooperating-wholesalers':'wholesaler',
@@ -82,6 +80,13 @@ const nodeKey: Record<string, string> = {
   'rewards-punishments-retention':'rewardsPunishmentsRetention',
 };
 
+const workflowTone: Record<string, 'pink' | 'blue' | 'green'> = {
+  'full-time-travel-request':'pink','part-time-travel-request':'pink',
+  'full-time-itinerary':'blue','full-time-itinerary-list':'blue','full-time-trip-tracking':'blue','full-time-travel-history':'blue',
+  'part-time-itinerary':'blue','part-time-itinerary-list':'blue','part-time-trip-tracking':'blue','part-time-travel-history':'blue',
+  'full-time-report':'green','full-time-work-report':'green','part-time-report':'green','part-time-work-report':'green',
+};
+
 function hasCurrentRoute(node: AdminFrameworkNode, pathname: string, search: string): boolean {
   if (node.to) {
     const [target, query] = node.to.split('?');
@@ -98,7 +103,7 @@ function TreeNode({ node, depth = 0, pathname, search }: { node: AdminFrameworkN
   if (node.children?.length) {
     const Icon = node.icon ? icons[node.icon] : undefined;
     return (
-      <details className={`admin-tree-branch admin-tree-depth-${Math.min(depth, 4)}`} open={hasCurrentRoute(node, pathname, search)}>
+      <details className={`admin-tree-branch admin-tree-depth-${Math.min(depth, 4)}${workflowTone[node.id] ? ` admin-tree-tone-${workflowTone[node.id]}` : ''}`} open={hasCurrentRoute(node, pathname, search)}>
         <summary>
           <ChevronDown className="admin-tree-chevron" size={14} />
           {Icon && <Icon className="admin-tree-icon" size={16} />}
@@ -111,7 +116,7 @@ function TreeNode({ node, depth = 0, pathname, search }: { node: AdminFrameworkN
     );
   }
   return (
-    <NavLink className={({ isActive }) => `admin-tree-link${isActive && (!node.to?.includes('?tab=') || new URLSearchParams(search).get('tab') === new URLSearchParams(node.to.split('?')[1]).get('tab')) ? ' active' : ''}`} to={node.to ?? `/admin/modules/${node.id}`}>
+    <NavLink className={({ isActive }) => `admin-tree-link${workflowTone[node.id] ? ` admin-tree-tone-${workflowTone[node.id]}` : ''}${isActive && (!node.to?.includes('?tab=') || new URLSearchParams(search).get('tab') === new URLSearchParams(node.to.split('?')[1]).get('tab')) ? ' active' : ''}`} to={node.to ?? `/admin/modules/${node.id}`}>
       <span className="admin-tree-link-marker" />
       <span>{label}</span>
     </NavLink>
