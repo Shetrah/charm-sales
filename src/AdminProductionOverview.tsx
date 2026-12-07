@@ -92,7 +92,7 @@ function PeriodBar({
   );
 }
 
-export default function AdminProductionOverview({ scope, profile }: { scope: string; profile: Profile }) {
+export default function AdminProductionOverview({ scope, profile, embedded = false }: { scope: string; profile: Profile; embedded?: boolean }) {
   const { language, t } = usePreferences();
   const today = nairobiDate();
   const presets = useMemo(() => periodPresets(today), [today]);
@@ -213,7 +213,7 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
   const belowReorderItems = materialsQuery.data?.filter((m: Row) => m.below_reorder) ?? [];
 
   return (
-    <main className="content admin-dept-page">
+    <div className={embedded ? 'admin-dept-page production-overview-embedded' : 'content admin-dept-page'}>
       <div className="page-heading">
         <div>
           <span className="eyebrow">CHARM KENYA — PRODUCTION</span>
@@ -230,9 +230,9 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
         />
       </div>
 
-      <div style={{ marginBottom: 8 }}>
+      {!embedded && <div style={{ marginBottom: 8 }}>
         <Link to="/production">View Full Production Workspace →</Link>
-      </div>
+      </div>}
 
       {/* KPI Strip */}
       <div className="admin-kpi-strip">
@@ -510,6 +510,6 @@ export default function AdminProductionOverview({ scope, profile }: { scope: str
           <span className="admin-pending-label">PENDING</span>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
