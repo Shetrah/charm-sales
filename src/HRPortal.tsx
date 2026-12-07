@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banknote, CalendarCheck2, ClipboardCheck, FileText, LayoutDashboard, Plus, Search, ShieldCheck, Users } from 'lucide-react';
+import { Banknote, CalendarCheck2, ClipboardCheck, FileText, LayoutDashboard, Plus, Search, ShieldCheck, Users, ReceiptText } from 'lucide-react';
 import { Dialog, ErrorNotice, Field, Loading } from './components';
 import { DynamicButton } from './DynamicButton';
 import { usePreferences } from './i18n';
@@ -11,6 +11,7 @@ import { nairobiDate, type Profile, type Row } from './lib/data';
 import { formatBusinessDate, formatBusinessDateTime } from './lib/dates';
 import { formatMoney } from './finance';
 import Payroll from './Payroll';
+import FieldTravel from './FieldTravel';
 import './hr-portal.css';
 
 export const hrNavigation = [
@@ -21,6 +22,7 @@ export const hrNavigation = [
   ['rewardsPunishmentsRetention', '/hr/records', ShieldCheck],
   ['employmentContract', '/hr/contracts', FileText],
   ['payroll', '/hr/payroll', Banknote],
+  ['fieldRequests', '/hr/travel', ReceiptText],
 ] as const;
 
 const monthNow = () => nairobiDate().slice(0, 7);
@@ -43,6 +45,7 @@ export default function HRPortal({ scope, profile }: { scope: string; profile: P
     </nav>
     {page === 'employees' ? <Payroll key={page} scope={scope} profile={profile} mode="hr" initialTab="employees"/> :
       page === 'payroll' ? <Payroll key={page} scope={scope} profile={profile} mode="hr" initialTab="payslips"/> :
+      page === 'travel' ? <FieldTravel key={page} scope={scope} profile={profile} initial="requests"/> :
       page === 'attendance' ? <AttendanceDesk scope={scope}/> :
       page === 'performance' ? <PerformanceDesk scope={scope}/> :
       page === 'records' ? <PeopleRecords scope={scope}/> :

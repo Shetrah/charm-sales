@@ -10,7 +10,7 @@ export const columns:Record<string,string[]>={
 const searchColumns:Record<string,string[]>={clients:['name','contact','phone','location'],products:['category','capacity','fragrance','barcode'],payments:['reference'],visits:['notes'],plans:['notes'],expenses:['notes'],reports:['notes'],staff:['name','email'],audit:['action','entity']};
 export async function list(section:string,page:number,search:string,status:string,date:string,owner='',attention='') {
  if(!supabase) throw new Error('configuration');
- let query=supabase.from(tables[section]).select(section==='staff'?'id,name,email,role,active,staff_code,phone,territory,photo_path':'*',{count:'exact'}).order('id',{ascending:false}).range((page-1)*20,page*20-1);
+ let query=supabase.from(tables[section]).select(section==='staff'?'id,name,email,role,active,staff_code,phone,territory,photo_path,employment_type':'*',{count:'exact'}).order('id',{ascending:false}).range((page-1)*20,page*20-1);
  if(section==='balances'&&owner)query=query.eq('salesperson_id',owner);
  const clean=search.replace(/[,%().\\]/g,' ').trim().slice(0,100);
  if(clean && searchColumns[section]) query=query.or(searchColumns[section].map(c=>`${c}.ilike.%${clean}%`).join(','));
@@ -25,7 +25,7 @@ export async function list(section:string,page:number,search:string,status:strin
 }
 export async function listRecord(section:string,id:string):Promise<Row>{
  if(!supabase)throw new Error('configuration');
- const {data,error}=await supabase.from(tables[section]).select(section==='staff'?'id,name,email,role,active,staff_code,phone,territory,photo_path':'*').eq('id',id).limit(1);
+ const {data,error}=await supabase.from(tables[section]).select(section==='staff'?'id,name,email,role,active,staff_code,phone,territory,photo_path,employment_type':'*').eq('id',id).limit(1);
  if(error)throw new Error(error.message);if(!data?.[0])throw new Error('notFound');return data[0];
 }
 export async function lookup(kind:string,search:string):Promise<Row[]> {

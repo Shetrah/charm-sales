@@ -12,6 +12,7 @@ import './finance-ui.css';
 const FinanceDashboard = lazy(() => import('../FinancePortal'));
 const Payroll = lazy(() => import('../Payroll'));
 const FieldTravel = lazy(() => import('../FieldTravel'));
+const CashierWorkspace = lazy(() => import('../CashierWorkspace'));
 export default function FinanceRouter({ scope, profile }: { scope: string; profile: Profile }) {
   const cashier = profile.role === 'cashier';
   return (
@@ -23,9 +24,9 @@ export default function FinanceRouter({ scope, profile }: { scope: string; profi
 
           {/* Payroll uses its dedicated employee, payslip, and payment RPCs. */}
           <Route path="/payroll" element={cashier ? <Navigate to="/finance/cashier" replace /> : <Payroll scope={scope} profile={profile} />} />
-          <Route path="/cashier" element={cashier ? <Payroll scope={scope} profile={profile} mode="cashier" /> : <Navigate to="/finance" replace />} />
-          <Route path="/cashier/receipts" element={cashier ? <FinanceDashboard scope={scope} profile={profile} cashierPage="payments" /> : <Navigate to="/finance" replace />} />
-          <Route path="/cashier/releases" element={cashier ? <FinanceDashboard scope={scope} profile={profile} cashierPage="requests" /> : <Navigate to="/finance" replace />} />
+          <Route path="/cashier" element={cashier ? <CashierWorkspace scope={scope} profile={profile} /> : <Navigate to="/finance" replace />} />
+          <Route path="/cashier/receipts" element={cashier ? <CashierWorkspace scope={scope} profile={profile} initial="receipts" /> : <Navigate to="/finance" replace />} />
+          <Route path="/cashier/releases" element={cashier ? <CashierWorkspace scope={scope} profile={profile} initial="releases" /> : <Navigate to="/finance" replace />} />
           <Route path="/travel" element={!cashier ? <FieldTravel scope={scope} profile={profile} initial="requests" /> : <Navigate to="/finance/cashier" replace />} />
 
           {/* Keep legacy subsystem URLs working by landing on their live finance registers. */}
