@@ -369,21 +369,21 @@ export default function AdminHROverview({ scope, profile }: { scope: string; pro
       )}
 
       <div className="admin-section-divider">
-        <h2>Administrative &amp; HR Modules</h2>
+        <h2>{t('adminHrModules')}</h2>
       </div>
       <div className="admin-pending-grid">
         <div className="admin-pending-card">
           <div className="admin-pending-card-icon"><Briefcase size={18}/></div>
-          <h3>Administrative Rank</h3>
-          <p>Administrative rank and level configuration. Not yet implemented.</p>
-          <span className="admin-pending-label">PENDING</span>
+          <h3>{t('administrativeRank')}</h3>
+          <p>{t('administrativeRankPending')}</p>
+          <span className="admin-pending-label">{t('adminModulePending')}</span>
         </div>
-        <div className="admin-pending-card">
+        <Link to="/admin/modules/employment-contract" className="admin-pending-card admin-contract-link">
           <div className="admin-pending-card-icon"><FileText size={18}/></div>
-          <h3>Employment Contracts</h3>
-          <p>Employee contract file register and tracking. Not yet implemented.</p>
-          <span className="admin-pending-label">PENDING</span>
-        </div>
+          <h3>{t('employmentContract')}</h3>
+          <p>{t('employeeContractsIntro')}</p>
+          <span className="admin-contract-link-label">{t('viewContractRegister')}</span>
+        </Link>
       </div>
     </main>
   );

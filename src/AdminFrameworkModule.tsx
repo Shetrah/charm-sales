@@ -11,6 +11,7 @@ import type { Row } from './lib/data';
 import { usePreferences } from './i18n';
 import { ErrorNotice, Loading } from './components';
 import { DynamicButton } from './DynamicButton';
+import AdminEmploymentContracts from './AdminEmploymentContracts';
 
 function FullTimeSalesWorkspace({ scope }: { scope: string }) {
   const { t } = usePreferences();
@@ -118,6 +119,7 @@ export default function AdminFrameworkModule({ scope }: { scope: string }) {
   const info = adminModuleInfo[moduleId];
 
   if (moduleId === 'full-time-application-approval') return <FullTimeSalesWorkspace scope={scope}/>;
+  if (moduleId === 'employment-contract') return <AdminEmploymentContracts scope={scope}/>;
 
   if (!info) return <main className="content admin-module-page"><div className="page-heading"><div><span className="eyebrow">{t('administratorFramework')}</span><h1>{t('frameworkModule')}</h1><p>{t('frameworkModuleNotFound')}</p></div></div><Link className="admin-back-link" to="/admin"><ArrowLeft size={16}/>{t('backToExecutiveDashboard')}</Link></main>;
 

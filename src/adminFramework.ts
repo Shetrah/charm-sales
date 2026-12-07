@@ -17,64 +17,25 @@ const moduleLink = (id: string) => `/admin/modules/${id}`;
 export const adminFramework: AdminFrameworkNode[] = [
   {
     id: 'production', label: 'Production', icon: 'factory', to: '/admin/production', children: [
-      {
-        id: 'raw-material-warehouse', label: 'Raw Material Warehouse', icon: 'warehouse', children: [
-          {
-            id: 'raw-materials', label: 'Raw Materials', icon: 'package', children: [
-              { id: 'raw-material-classification', label: 'Classification', to: '/production' },
-              { id: 'raw-material-warehousing', label: 'Warehousing', to: '/production' },
-              { id: 'raw-material-outbound', label: 'Warehouse Outbound', to: moduleLink('raw-material-outbound') },
-              { id: 'raw-material-inventory', label: 'Inventory', to: '/production' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'outer-packaging', label: 'Outer Packaging', icon: 'boxes', children: [
-          {
-            id: 'outer-packaging-categories', label: 'All Categories', children: [
-              { id: 'outer-packaging-warehousing', label: 'Warehousing', to: '/production' },
-              { id: 'outer-packaging-outbound', label: 'Warehouse Outbound', to: moduleLink('outer-packaging-outbound') },
-              { id: 'outer-packaging-inventory', label: 'Inventory', to: '/production' },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'production-operations', label: 'Production', icon: 'factory', children: [
-          { id: 'production-plans', label: 'Production Plan', children: [
-            { id: 'product-production-plans', label: 'Production Plan for Each Product', to: '/production' },
-          ] },
-          { id: 'production-completed', label: 'Production Completed', children: [
-            { id: 'production-completed-quantity', label: 'Completed Quantity and %', to: '/production' },
-          ] },
-        ],
-      },
-      {
-        id: 'device-management', label: 'Device Management', icon: 'wrench', children: [
-          { id: 'maintenance-renovation', label: 'Maintenance / Renovation Application', children: [
-            { id: 'maintenance-renovation-completed', label: 'Completed', to: moduleLink('maintenance-renovation-completed') },
-            { id: 'maintenance-renovation-unfinished', label: 'Unfinished', to: moduleLink('maintenance-renovation-unfinished') },
-          ] },
-          { id: 'periodic-maintenance', label: 'Periodic Maintenance Registration', children: [
-            { id: 'periodic-maintenance-completed', label: 'Completed', to: moduleLink('periodic-maintenance-completed') },
-            { id: 'periodic-maintenance-unfinished', label: 'Unfinished', to: moduleLink('periodic-maintenance-unfinished') },
-          ] },
-          { id: 'new-equipment-procurement', label: 'Procurement of New Equipment', children: [
-            { id: 'new-equipment-approval', label: 'Procurement Approval', to: moduleLink('new-equipment-approval') },
-            { id: 'new-equipment-completed', label: 'Procurement Completed', to: moduleLink('new-equipment-completed') },
-          ] },
-        ],
-      },
-      {
-        id: 'finished-goods-warehouse', label: 'Finished Goods Warehouse', icon: 'package-check', children: [
-          { id: 'finished-product-classification', label: 'Finished Product Classification', children: [
-            { id: 'finished-products-by-category', label: 'Quantity of Finished Products by Category', to: '/inventory' },
-          ] },
-        ],
-      },
-    ],
-  },
+      {id:'raw-material-warehouse',label:'Raw Material Warehouse',icon:'warehouse',to:'/production?tab=warehouses&warehouse=RM'},
+      {id:'outer-packaging',label:'Outer Packaging',icon:'boxes',to:'/production?tab=warehouses&warehouse=PK'},
+      {id:'bottle-preform-warehouse',label:'Bottle Preform Warehouse',icon:'warehouse',to:'/production?tab=warehouses&warehouse=PF'},
+      {id:'finished-bottle-warehouse',label:'Finished Bottle Warehouse',icon:'warehouse',to:'/production?tab=warehouses&warehouse=BT'},
+      {id:'finished-goods-warehouse',label:'Finished Goods Warehouse',icon:'package-check',to:'/production?tab=warehouses&warehouse=FG'},
+      {id:'production-plans',label:'Production Plan',to:'/production?tab=plans'},
+      {id:'production-completed',label:'Production Operations',to:'/production?tab=orders'},
+      {id:'production-formulas',label:'Formulas & Recipes',to:'/production?tab=formulas'},
+      {id:'production-history',label:'Stock Movements',to:'/production?tab=history'},
+      {id:'production-personnel',label:'Production Personnel',to:'/production?tab=delegation'},
+      {id:'device-management',label:'Device Management',icon:'wrench',children:[
+        {id:'maintenance-renovation-completed',label:'Completed Repairs',to:moduleLink('maintenance-renovation-completed')},
+        {id:'maintenance-renovation-unfinished',label:'Unfinished Repairs',to:moduleLink('maintenance-renovation-unfinished')},
+        {id:'periodic-maintenance-completed',label:'Completed Maintenance',to:moduleLink('periodic-maintenance-completed')},
+        {id:'periodic-maintenance-unfinished',label:'Unfinished Maintenance',to:moduleLink('periodic-maintenance-unfinished')},
+        {id:'new-equipment-approval',label:'Procurement Approval',to:moduleLink('new-equipment-approval')},
+        {id:'new-equipment-completed',label:'Procurement Completed',to:moduleLink('new-equipment-completed')}
+      ]}
+    ]  },
   {
     id: 'accounts', label: 'Accounts', icon: 'wallet', children: [
       {

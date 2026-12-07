@@ -92,7 +92,7 @@ function hasCurrentRoute(node: AdminFrameworkNode, pathname: string, search: str
     const [target, query] = node.to.split('?');
     const targetTab = new URLSearchParams(query ?? '').get('tab');
     const currentTab = new URLSearchParams(search).get('tab');
-    if ((pathname === target || (target !== '/admin' && target !== '/' && pathname.startsWith(`${target}/`))) && (!targetTab || targetTab === currentTab)) return true;
+    if ((pathname === target || (target !== '/admin' && target !== '/' && pathname.startsWith(`${target}/`))) && (!targetTab || targetTab === currentTab) && (!query || !new URLSearchParams(query).has('warehouse') || new URLSearchParams(query).get('warehouse') === new URLSearchParams(search).get('warehouse'))) return true;
   }
   return (node.children ?? []).some(child => hasCurrentRoute(child, pathname, search));
 }
@@ -116,7 +116,7 @@ function TreeNode({ node, depth = 0, pathname, search }: { node: AdminFrameworkN
     );
   }
   return (
-    <NavLink className={({ isActive }) => `admin-tree-link${workflowTone[node.id] ? ` admin-tree-tone-${workflowTone[node.id]}` : ''}${isActive && (!node.to?.includes('?tab=') || new URLSearchParams(search).get('tab') === new URLSearchParams(node.to.split('?')[1]).get('tab')) ? ' active' : ''}`} to={node.to ?? `/admin/modules/${node.id}`}>
+    <NavLink className={({ isActive }) => `admin-tree-link${workflowTone[node.id] ? ` admin-tree-tone-${workflowTone[node.id]}` : ''}${isActive && (!node.to?.includes('?tab=') || new URLSearchParams(search).get('tab') === new URLSearchParams(node.to.split('?')[1]).get('tab')) && (!node.to?.includes('warehouse=') || new URLSearchParams(search).get('warehouse') === new URLSearchParams(node.to.split('?')[1]).get('warehouse')) ? ' active' : ''}`} to={node.to ?? `/admin/modules/${node.id}`}>
       <span className="admin-tree-link-marker" />
       <span>{label}</span>
     </NavLink>
