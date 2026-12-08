@@ -58,6 +58,8 @@ export default function WorkReportShared({
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Row | null>(null);
   const [selectedVisit, setSelectedVisit] = useState<Row | null>(null);
+  const [showAllOpenVisits, setShowAllOpenVisits] = useState(false);
+  const [showAllClosedVisits, setShowAllClosedVisits] = useState(false);
   const [reviewing, setReviewing] = useState<{ row: Row; action: 'approve' | 'reject' } | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -274,13 +276,13 @@ export default function WorkReportShared({
         {openVisitReports.isPending ? <div className="wr-loading"><Loading /></div>
           : openVisitReports.isError ? <div className="wr-error"><ErrorNotice error={openVisitReports.error} retry={() => openVisitReports.refetch()} /></div>
             : openVisitReports.data.length === 0 ? <p className="wr-muted">{zh ? '目前没有尚未关闭的拜访。' : 'There are no open visits to review.'}</p>
-              : <div className="wr-visit-report-list">{openVisitReports.data.map(row => <article className="wr-visit-report" key={row.id}>
+              : <div className="wr-visit-report-list">{(showAllOpenVisits ? openVisitReports.data : openVisitReports.data.slice(0, 5)).map(row => <article className="wr-visit-report" key={row.id}>
                   <div className="wr-visit-report-main"><div><strong>{row.client_name ?? `Client #${row.client_id}`}</strong><span>{row.salesperson_name ?? `Staff #${row.salesperson_id}`}{row.staff_code ? ` · ${row.staff_code}` : ''}</span></div>
                     <small>{zh ? '签到' : 'Checked in'}: {formatBusinessDateTime(row.check_in_at, language)} · {row.gps_status ?? 'GPS unavailable'}{row.accuracy_m ? ` · ±${row.accuracy_m} m` : ''}</small>
                     {row.latitude != null && row.longitude != null && <small>{Number(row.latitude).toFixed(6)}, {Number(row.longitude).toFixed(6)}</small>}
                     <p>{row.discussion || (zh ? '等待销售员提交拜访报告。' : 'Waiting for the salesperson to submit the visit report.')}</p></div>
                   <DynamicButton className="text-button" onClick={() => setSelectedVisit(row)}>{zh ? '查看拜访' : 'View visit'} <ArrowUpRight size={12} /></DynamicButton>
-                </article>)}</div>}
+                </article>)}{openVisitReports.data.length > 5 && <DynamicButton type="button" className="text-button wr-show-more" onClick={() => setShowAllOpenVisits(value => !value)}>{showAllOpenVisits ? (zh ? '收起列表' : 'Show fewer') : `${zh ? '显示全部' : 'Show all'} ${openVisitReports.data.length} ${zh ? '次拜访' : 'open visits'}`}</DynamicButton>}</div>}
       </section>
 
       {/* ── Summary strip ── */}
@@ -447,7 +449,7 @@ export default function WorkReportShared({
                 <h3>{zh ? '暂无已提交的拜访报告' : 'No submitted visit reports yet'}</h3>
                 <p>{zh ? '符合所选日期和员工筛选条件的已完成拜访会显示在此处。' : 'Closed and submitted visits matching the selected date and salesperson appear here.'}</p>
               </div>
-              : <div className="wr-visit-report-list">{visitReports.data.map(row => (
+              : <div className="wr-visit-report-list">{(showAllClosedVisits ? visitReports.data : visitReports.data.slice(0, 5)).map(row => (
                   <article className="wr-visit-report" key={row.id}>
                     <div className="wr-visit-report-main">
                       <div><strong>{row.client_name ?? `Client #${row.client_id}`}</strong>
@@ -458,12 +460,12 @@ export default function WorkReportShared({
                     </div>
                     <DynamicButton className="text-button" onClick={() => setSelectedVisit(row)}>{zh ? '预览报告' : 'Preview report'} <ArrowUpRight size={12} /></DynamicButton>
                   </article>
-                ))}</div>}
+                ))}{visitReports.data.length > 5 && <DynamicButton type="button" className="text-button wr-show-more" onClick={() => setShowAllClosedVisits(value => !value)}>{showAllClosedVisits ? (zh ? '收起列表' : 'Show fewer') : `${zh ? '显示全部' : 'Show all'} ${visitReports.data.length} ${zh ? '份报告' : 'reports'}`}</DynamicButton>}</div>}
       </section>
 
       {selectedVisit && <div className="wr-overlay" onClick={e => { if (e.target === e.currentTarget) setSelectedVisit(null); }}>
         <div className="wr-detail-panel wr-visit-detail"><div className="wr-detail-header"><div><span className="eyebrow">{selectedVisit.check_out_at ? (zh ? '已关闭拜访' : 'CLOSED VISIT REPORT') : (zh ? '进行中的拜访' : 'OPEN VISIT · CONSULT')}</span><h2>{selectedVisit.client_name ?? `Client #${selectedVisit.client_id}`} <span className="wr-ref">#{selectedVisit.id}</span></h2></div>
-          <DynamicButton type="button" className="icon-button" onClick={() => setSelectedVisit(null)}>✕</DynamicButton></div>
+          <div className="wr-visit-header-actions">{selectedVisit.check_out_at&&<DynamicButton type="button" className="primary" onClick={() => void downloadVisitReport(selectedVisit)}><Download size={14}/>{zh ? '下载 PDF' : 'Download PDF'}</DynamicButton>}<DynamicButton type="button" className="icon-button" onClick={() => setSelectedVisit(null)}>✕</DynamicButton></div></div>
           <dl className="wr-detail-grid">{([
             [zh ? '销售员' : 'Salesperson', `${selectedVisit.salesperson_name ?? `Staff #${selectedVisit.salesperson_id}`}${selectedVisit.staff_code ? ` · ${selectedVisit.staff_code}` : ''}`],
             [zh ? '签到' : 'Checked in', formatBusinessDateTime(selectedVisit.check_in_at, language)],
@@ -476,9 +478,8 @@ export default function WorkReportShared({
             [zh ? '跟进日期' : 'Follow-up date', selectedVisit.follow_up_date ?? '—'],
             [zh ? 'GPS 状态' : 'GPS status', `${selectedVisit.gps_status ?? '—'}${selectedVisit.accuracy_m ? ` · ±${selectedVisit.accuracy_m} m` : ''}`],
             [zh ? '签到坐标' : 'Check-in coordinates', selectedVisit.latitude != null && selectedVisit.longitude != null ? `${Number(selectedVisit.latitude).toFixed(6)}, ${Number(selectedVisit.longitude).toFixed(6)}` : 'Unavailable'],
-          ] as [string, string][]).map(([label, value]) => <div key={label} className="wr-detail-row"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          {selectedVisit.latitude != null && selectedVisit.longitude != null && <div className="wr-visit-location"><iframe title="Visit check-in location" loading="lazy" referrerPolicy="no-referrer" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(selectedVisit.longitude)-.006},${Number(selectedVisit.latitude)-.004},${Number(selectedVisit.longitude)+.006},${Number(selectedVisit.latitude)+.004}&layer=mapnik&marker=${selectedVisit.latitude},${selectedVisit.longitude}`}/><a href={`https://www.openstreetmap.org/?mlat=${selectedVisit.latitude}&mlon=${selectedVisit.longitude}#map=17/${selectedVisit.latitude}/${selectedVisit.longitude}`} target="_blank" rel="noreferrer">{zh ? '在地图中放大查看' : 'Open exact location in map'} · ±{selectedVisit.accuracy_m ?? '—'} m</a></div>}
-          <div className="wr-detail-actions"><DynamicButton type="button" onClick={() => void downloadVisitReport(selectedVisit)}><Download size={14}/>{zh ? '下载 PDF 报告' : 'Download branded PDF'}</DynamicButton><DynamicButton type="button" onClick={() => setSelectedVisit(null)}>{t('close')}</DynamicButton></div>
+          ] as [string, string][]).filter(([, value]) => value && value !== '—').map(([label, value]) => <div key={label} className="wr-detail-row"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          {selectedVisit.latitude != null && selectedVisit.longitude != null && <details className="wr-visit-location"><summary>{zh ? '查看签到地点地图' : 'View check-in map'} · ±{selectedVisit.accuracy_m ?? '—'} m</summary><iframe title="Visit check-in location" loading="lazy" referrerPolicy="no-referrer" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(selectedVisit.longitude)-.006},${Number(selectedVisit.latitude)-.004},${Number(selectedVisit.longitude)+.006},${Number(selectedVisit.latitude)+.004}&layer=mapnik&marker=${selectedVisit.latitude},${selectedVisit.longitude}`}/><a href={`https://www.openstreetmap.org/?mlat=${selectedVisit.latitude}&mlon=${selectedVisit.longitude}#map=17/${selectedVisit.latitude}/${selectedVisit.longitude}`} target="_blank" rel="noreferrer">{zh ? '在地图中放大查看精确坐标' : 'Open exact coordinates in map'}</a></details>}
         </div>
       </div>}
 

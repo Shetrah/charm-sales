@@ -106,9 +106,6 @@ export const adminFramework: AdminFrameworkNode[] = [
       { id: 'sales-revenue', label: 'Sales Revenue', children: [
         { id: 'sales-orders', label: 'Orders', to: '/orders' },
         { id: 'sales-order-review', label: 'Orders Awaiting Review', to: '/orders?status=pending' },
-      ] },
-      {
-        id: 'sales-team', label: 'Sales', children: [
           { id: 'full-time-sales', label: 'Full-Time Sales', children: [
             { id: 'full-time-declaration', label: 'Declare', children: [
               { id: 'full-time-application-approval', label: 'Application / Approval', to: '/admin/sales/application/full-time' },
@@ -137,8 +134,7 @@ export const adminFramework: AdminFrameworkNode[] = [
               { id: 'part-time-work-report', label: 'Work Report', to: '/reports' },
             ] },
           ] },
-        ],
-      },
+      ] },
       {
         id: 'customers', label: 'Customer', children: [
           { id: 'cooperating-clients', label: 'Cooperating Clients', children: [
