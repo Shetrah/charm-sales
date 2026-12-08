@@ -21,6 +21,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><
 import './charm-redesign.css';
 import './modern-theme.css';
 import './admin-executive.css';
+import './visit-monitoring.css';
 import './executive-refinement.css';
 
 import "./layout-safety.css";

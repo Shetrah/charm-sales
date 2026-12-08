@@ -2,18 +2,19 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle, ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2,
-  ChevronLeft, ChevronRight, FileText, RefreshCw, Search, User, XCircle,
+  ChevronLeft, ChevronRight, Download, FileText, RefreshCw, Search, User, XCircle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ErrorNotice, Loading, Field } from './components';
 import { usePreferences } from './i18n';
 import { rpc, supabase } from './lib/supabase';
 import { nairobiDate, type Profile, type Row } from './lib/data';
-import { formatBusinessDate, formatBusinessDateTime } from './lib/dates';
+import { addBusinessDays, formatBusinessDate, formatBusinessDateTime } from './lib/dates';
 import { businessInputToInstant } from './lib/dates';
 import { DynamicButton } from './DynamicButton';
 import { periodPresets, type AdminPeriod } from './lib/adminOverview';
 import { enrich } from './lib/insights';
+import { loadCompanyLogo, pdfLetterhead } from './lib/letterhead';
 
 interface WorkReportPageProps {
   scope: string;
@@ -147,7 +148,7 @@ export default function WorkReportShared({
         .not('check_out_at', 'is', null)
         .not('report_submitted_at', 'is', null)
         .gte('check_in_at', businessInputToInstant(`${period.from}T00:00`))
-        .lt('check_in_at', businessInputToInstant(`${period.to}T23:59`))
+        .lt('check_in_at', businessInputToInstant(`${addBusinessDays(period.to, 1)}T00:00`))
         .order('check_in_at', { ascending: false }).limit(300);
       if (salesperson) query = query.eq('salesperson_id', Number(salesperson));
       const { data, error } = await query;
@@ -174,6 +175,59 @@ export default function WorkReportShared({
         .join(' ').toLowerCase().includes(search.trim().toLowerCase()));
     },
   });
+  const openVisitReports = useQuery({
+    queryKey: [scope, 'admin-open-visits', salesperson],
+    refetchInterval: 10000,
+    queryFn: async (): Promise<Row[]> => {
+      let query = supabase!.from('visits').select('*').is('check_out_at', null)
+        .order('check_in_at', { ascending: false }).limit(300);
+      if (salesperson) query = query.eq('salesperson_id', Number(salesperson));
+      const { data, error } = await query;
+      if (error) throw error;
+      const visits = (data ?? []) as Row[];
+      if (!visits.length) return [];
+      const clientIds = [...new Set(visits.map(row => row.client_id).filter(Boolean))];
+      const personIds = [...new Set(visits.map(row => row.salesperson_id).filter(Boolean))];
+      const [clients, people] = await Promise.all([
+        supabase!.from('clients').select('id,name').in('id', clientIds.slice(0, 300)),
+        supabase!.from('users').select('id,name,staff_code').in('id', personIds.slice(0, 300)),
+      ]);
+      if (clients.error) throw clients.error;
+      if (people.error) throw people.error;
+      const clientMap = new Map((clients.data ?? []).map(row => [row.id, row.name]));
+      const personMap = new Map((people.data ?? []).map(row => [row.id, row]));
+      return visits.map(row => ({ ...row, client_name: clientMap.get(row.client_id), salesperson_name: personMap.get(row.salesperson_id)?.name, staff_code: personMap.get(row.salesperson_id)?.staff_code }));
+    },
+  });
+
+  async function downloadVisitReport(row: Row) {
+    const { jsPDF } = await import('jspdf');
+    const logo = await loadCompanyLogo();
+    const pdf = new jsPDF({ orientation: 'portrait' });
+    pdfLetterhead(pdf, 'Client Visit Report', `${formatBusinessDate(row.check_in_at, language)} · Reference #${row.id}`, 1, logo);
+    let y = 51;
+    const fields: [string, unknown][] = [
+      ['Salesperson', `${row.salesperson_name ?? `Staff #${row.salesperson_id}`}${row.staff_code ? ` · ${row.staff_code}` : ''}`],
+      ['Client', row.client_name ?? `Client #${row.client_id}`],
+      ['Check-in', formatBusinessDateTime(row.check_in_at, language)],
+      ['Check-out', formatBusinessDateTime(row.check_out_at, language)],
+      ['Duration', row.visit_duration_seconds != null ? `${Math.floor(Number(row.visit_duration_seconds) / 60)} minutes` : '—'],
+      ['GPS evidence', `${row.gps_status ?? '—'}${row.accuracy_m ? ` · ±${row.accuracy_m} m` : ''}`],
+      ['Coordinates', row.latitude != null && row.longitude != null ? `${Number(row.latitude).toFixed(6)}, ${Number(row.longitude).toFixed(6)}` : 'Unavailable'],
+      ['Discussion', row.discussion], ['Outcome', row.outcome], ['Client feedback', row.client_feedback],
+      ['Sales opportunities', row.sales_opportunities], ['Next action', row.next_action],
+      ['Follow-up date', row.follow_up_date], ['Follow-up owner', row.follow_up_owner],
+    ];
+    for (const [label, raw] of fields) {
+      const lines = pdf.splitTextToSize(`${label}: ${String(raw ?? '—')}`, 178);
+      if (y + lines.length * 5 > 278) { pdf.addPage(); pdfLetterhead(pdf, 'Client Visit Report', `Reference #${row.id}`, 2, logo); y = 50; }
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(20, 89, 166); pdf.text(`${label}:`, 16, y);
+      pdf.setFont('helvetica', 'normal'); pdf.setTextColor(44, 55, 68);
+      const valueLines = pdf.splitTextToSize(String(raw ?? '—'), 145); pdf.text(valueLines, 52, y);
+      y += Math.max(6, valueLines.length * 5) + 3;
+    }
+    pdf.save(`charm-visit-report-${row.id}.pdf`);
+  }
 
   const rows: Row[] = q.data?.rows ?? [];
   const total: number = q.data?.total ?? 0;
@@ -219,6 +273,23 @@ export default function WorkReportShared({
           <ArrowLeft size={15} /> {t('executiveDashboard')}
         </Link>
       </div>
+
+      <section className="card wr-table-card wr-visit-preview wr-open-visits">
+        <div className="wr-visit-preview-heading"><div><span className="eyebrow">{zh ? '待处理' : 'NEEDS ATTENTION'}</span>
+          <h2>{zh ? '尚未关闭的拜访' : 'Open visits to review'}</h2>
+          <p>{zh ? '查看销售员仍在进行或尚未提交报告的拜访。' : 'Consult salespeople on visits that have not been closed yet.'}</p></div>
+          <span className="wr-open-count">{openVisitReports.data?.length ?? 0} {zh ? '次拜访' : 'open'}</span></div>
+        {openVisitReports.isPending ? <div className="wr-loading"><Loading /></div>
+          : openVisitReports.isError ? <div className="wr-error"><ErrorNotice error={openVisitReports.error} retry={() => openVisitReports.refetch()} /></div>
+            : openVisitReports.data.length === 0 ? <p className="wr-muted">{zh ? '目前没有尚未关闭的拜访。' : 'There are no open visits to review.'}</p>
+              : <div className="wr-visit-report-list">{openVisitReports.data.map(row => <article className="wr-visit-report" key={row.id}>
+                  <div className="wr-visit-report-main"><div><strong>{row.client_name ?? `Client #${row.client_id}`}</strong><span>{row.salesperson_name ?? `Staff #${row.salesperson_id}`}{row.staff_code ? ` · ${row.staff_code}` : ''}</span></div>
+                    <small>{zh ? '签到' : 'Checked in'}: {formatBusinessDateTime(row.check_in_at, language)} · {row.gps_status ?? 'GPS unavailable'}{row.accuracy_m ? ` · ±${row.accuracy_m} m` : ''}</small>
+                    {row.latitude != null && row.longitude != null && <small>{Number(row.latitude).toFixed(6)}, {Number(row.longitude).toFixed(6)}</small>}
+                    <p>{row.discussion || (zh ? '等待销售员提交拜访报告。' : 'Waiting for the salesperson to submit the visit report.')}</p></div>
+                  <DynamicButton className="text-button" onClick={() => setSelectedVisit(row)}>{zh ? '查看拜访' : 'View visit'} <ArrowUpRight size={12} /></DynamicButton>
+                </article>)}</div>}
+      </section>
 
       {/* ── Summary strip ── */}
       {!q.isPending && !q.isError && (
@@ -399,7 +470,7 @@ export default function WorkReportShared({
       </section>
 
       {selectedVisit && <div className="wr-overlay" onClick={e => { if (e.target === e.currentTarget) setSelectedVisit(null); }}>
-        <div className="wr-detail-panel"><div className="wr-detail-header"><div><span className="eyebrow">{zh ? '已关闭拜访' : 'CLOSED VISIT REPORT'}</span><h2>{selectedVisit.client_name ?? `Client #${selectedVisit.client_id}`} <span className="wr-ref">#{selectedVisit.id}</span></h2></div>
+        <div className="wr-detail-panel wr-visit-detail"><div className="wr-detail-header"><div><span className="eyebrow">{selectedVisit.check_out_at ? (zh ? '已关闭拜访' : 'CLOSED VISIT REPORT') : (zh ? '进行中的拜访' : 'OPEN VISIT · CONSULT')}</span><h2>{selectedVisit.client_name ?? `Client #${selectedVisit.client_id}`} <span className="wr-ref">#{selectedVisit.id}</span></h2></div>
           <DynamicButton type="button" className="icon-button" onClick={() => setSelectedVisit(null)}>✕</DynamicButton></div>
           <dl className="wr-detail-grid">{([
             [zh ? '销售员' : 'Salesperson', `${selectedVisit.salesperson_name ?? `Staff #${selectedVisit.salesperson_id}`}${selectedVisit.staff_code ? ` · ${selectedVisit.staff_code}` : ''}`],
@@ -412,8 +483,10 @@ export default function WorkReportShared({
             [zh ? '后续行动' : 'Next action', selectedVisit.next_action ?? '—'],
             [zh ? '跟进日期' : 'Follow-up date', selectedVisit.follow_up_date ?? '—'],
             [zh ? 'GPS 状态' : 'GPS status', `${selectedVisit.gps_status ?? '—'}${selectedVisit.accuracy_m ? ` · ±${selectedVisit.accuracy_m} m` : ''}`],
+            [zh ? '签到坐标' : 'Check-in coordinates', selectedVisit.latitude != null && selectedVisit.longitude != null ? `${Number(selectedVisit.latitude).toFixed(6)}, ${Number(selectedVisit.longitude).toFixed(6)}` : 'Unavailable'],
           ] as [string, string][]).map(([label, value]) => <div key={label} className="wr-detail-row"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-          <div className="wr-detail-actions"><DynamicButton type="button" onClick={() => setSelectedVisit(null)}>{t('close')}</DynamicButton></div>
+          {selectedVisit.latitude != null && selectedVisit.longitude != null && <div className="wr-visit-location"><iframe title="Visit check-in location" loading="lazy" referrerPolicy="no-referrer" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(selectedVisit.longitude)-.006},${Number(selectedVisit.latitude)-.004},${Number(selectedVisit.longitude)+.006},${Number(selectedVisit.latitude)+.004}&layer=mapnik&marker=${selectedVisit.latitude},${selectedVisit.longitude}`}/><a href={`https://www.openstreetmap.org/?mlat=${selectedVisit.latitude}&mlon=${selectedVisit.longitude}#map=17/${selectedVisit.latitude}/${selectedVisit.longitude}`} target="_blank" rel="noreferrer">{zh ? '在地图中放大查看' : 'Open exact location in map'} · ±{selectedVisit.accuracy_m ?? '—'} m</a></div>}
+          <div className="wr-detail-actions"><DynamicButton type="button" onClick={() => void downloadVisitReport(selectedVisit)}><Download size={14}/>{zh ? '下载 PDF 报告' : 'Download branded PDF'}</DynamicButton><DynamicButton type="button" onClick={() => setSelectedVisit(null)}>{t('close')}</DynamicButton></div>
         </div>
       </div>}
 
