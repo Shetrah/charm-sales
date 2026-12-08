@@ -620,6 +620,9 @@ table.consolidated-table{min-width:0}
 .workday-location-consent{color:var(--text);font-size:13px}
 .workday-location-consent input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:var(--teal);cursor:pointer}
 .workday-checkin-notice button.primary{min-width:190px;min-height:48px;padding:10px 16px;border-color:#4520b5;background:#4520b5;color:#fff;white-space:normal;text-align:center;line-height:1.25}
+.workday-checkin-notice button.workday-checkin-start{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:13px 19px;border:1px solid #35139e;border-radius:14px;background:linear-gradient(135deg,#4922c7,#32109b);color:#fff!important;font-size:15px;font-weight:850;line-height:1.25;box-shadow:0 7px 18px #35139e35,0 0 0 3px #4520b51c;opacity:1}
+.workday-checkin-notice button.workday-checkin-start:hover:not(:disabled){transform:translateY(-1px);background:linear-gradient(135deg,#5b35d8,#3c16b0);box-shadow:0 10px 22px #35139e42,0 0 0 4px #4520b528}
+.workday-checkin-notice button.workday-checkin-start:disabled{border-color:#8c86a8;background:#77728d;color:#fff!important;opacity:1;box-shadow:none;cursor:not-allowed}
 .workday-checkin-notice button.primary:hover:not(:disabled){background:#35158f;border-color:#35158f}
 .workday-checkin-notice button.primary:disabled{opacity:1;border-color:#7763b8;background:#7763b8;color:#fff;cursor:not-allowed}
 :root[data-theme=dark] .workday-checkin-notice{background:color-mix(in srgb,var(--surface) 88%,#1aa98d 12%);border-color:var(--border);border-left-color:var(--teal)}
