@@ -86,6 +86,7 @@ const words = {
  // Framework section labels (top 5)
  accounts:['Accounts','账户'],
  salesNav:['Sales','销售'],
+ salesRevenue:['Sales Revenue','销售收入'],
  // Framework sub-node labels
  rawMaterialWarehouse:['Raw Material Warehouse','原料仓库'],
  rawMaterials:['Raw Materials','原材料'],

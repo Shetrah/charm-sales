@@ -73,24 +73,14 @@ export default function WorkReportShared({
     },
   });
 
-  // Query reports directly — the admin_work_reports RPC may not be deployed yet.
-  // We fall back to querying the reports table directly with admin access.
+  // Read the existing reports register directly. Some deployed Supabase
+  // projects do not expose admin_work_reports yet; probing that RPC creates
+  // repeated 404s on every live refresh, even though the table fallback works.
   const q = useQuery({
     queryKey: [scope, 'admin-work-reports', employmentType, period.from, period.to, status, salesperson, page],
     queryFn: async (): Promise<{ rows: Row[]; total: number }> => {
-      // Try the RPC first; if it 404s, fall back to direct table query
-      try {
-        const result = await rpc<{ rows: Row[]; total: number }>('admin_work_reports', {
-          p_from: period.from, p_to: period.to,
-          p_employment_type: employmentType,
-          p_status: status || '', p_salesperson: salesperson ? Number(salesperson) : null, p_page: page,
-        });
-        if (result && Array.isArray(result.rows)) return result;
-      } catch {
-        // RPC not yet deployed — fall through to direct query
-      }
-
-      // Direct query fallback: get all salesperson reports in the period
+      // Get salesperson reports in the selected period, then enrich from the
+      // existing people/payroll tables under the current RLS permissions.
       let q = supabase!
         .from('reports')
         .select('id,salesperson_id,date,notes,status,follow_up_date,reviewed_by,reviewed_at,client_id,created_at', { count: 'exact' })
@@ -146,14 +136,16 @@ export default function WorkReportShared({
     queryFn: async (): Promise<Row[]> => {
       let query = supabase!.from('visits').select('*')
         .not('check_out_at', 'is', null)
-        .not('report_submitted_at', 'is', null)
         .gte('check_in_at', businessInputToInstant(`${period.from}T00:00`))
         .lt('check_in_at', businessInputToInstant(`${addBusinessDays(period.to, 1)}T00:00`))
         .order('check_in_at', { ascending: false }).limit(300);
       if (salesperson) query = query.eq('salesperson_id', Number(salesperson));
       const { data, error } = await query;
       if (error) throw error;
-      const visits = (data ?? []) as Row[];
+      // Older closed visits may have the submitted report fields but predate
+      // report_submitted_at. Include those records too so historical reports
+      // remain visible to admins.
+      const visits = ((data ?? []) as Row[]).filter(row => row.report_submitted_at || row.discussion || row.client_feedback || row.sales_opportunities || row.next_action || row.notes);
       if (!visits.length) return [];
       const clientIds = [...new Set(visits.map(row => row.client_id).filter(Boolean))];
       const personIds = [...new Set(visits.map(row => row.salesperson_id).filter(Boolean))];
@@ -352,7 +344,7 @@ export default function WorkReportShared({
       </div>
 
       {/* ── Table ── */}
-      <section className="card wr-table-card">
+      <section className="card wr-table-card wr-daily-report-table">
         {q.isPending
           ? <div className="wr-loading"><Loading /></div>
           : q.isError

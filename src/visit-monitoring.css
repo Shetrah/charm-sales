@@ -6,3 +6,5 @@
 .wr-open-visits{border-color:#f0d59e}
 .wr-muted{padding:10px 0;color:var(--muted);font-size:12px}
 @media(max-width:760px){.admin-live-map-help{font-size:9px}.wr-visit-detail{max-width:100%}}
+.wr-page{display:flex;flex-direction:column;align-items:stretch}.wr-header{order:0}.wr-open-visits{order:1}.wr-visit-preview:not(.wr-open-visits){order:2}.wr-summary-strip{order:3}.wr-filters{order:4}.wr-daily-report-table{order:5}.admin-exec-footnote{order:6}
+.visits-dashboard{display:flex;flex-direction:column;align-items:stretch}.visits-dashboard>.page-heading{order:0}.visits-dashboard>.visits-snapshot{order:1}.visits-dashboard>.open-visit-alert{order:2}.visits-dashboard>.visits-records{order:3}.visits-dashboard>.visits-map-workspace{order:4}.visits-dashboard>.consolidated-panel{order:5}.visits-dashboard>.ai-daily-report{order:2.5}

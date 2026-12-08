@@ -28,6 +28,11 @@ type PendingUpload = {
   id:string;kind:'contract'|'supporting';file:File;path:string;prepared?:File;uploaded?:boolean;
   stage:'preparing'|'uploading'|'saving'|'error';progress:number;error?:unknown;
 };
+type LocalOrderDraft={draftId?:number;clientId:string;customerType:string;dueDate:string;lines:Array<{product_id:string;quantity:string;unit:string;unit_price:string;auto:boolean}>};
+function readLocalOrderDraft(profileId:number,row:Row|null):LocalOrderDraft|null{
+ if(row?.id)return null;
+ try{const value=localStorage.getItem(`charm-order-entry-${profileId}`);if(!value)return null;const draft=JSON.parse(value) as LocalOrderDraft;if(!Array.isArray(draft.lines)||!draft.lines.length)return null;return draft;}catch{return null;}
+}
 
 const stamp=(value:string|null|undefined,language:'en'|'zh')=>formatBusinessDateTime(value,language);
 const mimeLabel=(mime:string)=>mime==='application/pdf'?'PDF':mime==='image/png'?'PNG':mime==='image/webp'?'WebP':'JPEG';
@@ -172,13 +177,14 @@ function ProductPicker({products,value,disabled,label,searchLabel,priceLabel,who
 
 export function OrderEditor({scope,profile,row,onClose,onSaved}:{scope:string;profile:Profile;row:Row|null;onClose:()=>void;onSaved:()=>void}){
  const {t,language}=usePreferences();const qc=useQueryClient();
- const [clientId,setClientId]=useState(String(row?.client_id??''));const [customerType,setCustomerType]=useState(String(row?.customer_type??'retailer'));
- const [dueDate,setDueDate]=useState(String(row?.due_date??''));const [lines,setLines]=useState([{product_id:'',quantity:'1',unit:'bottle',unit_price:'',auto:true}]);
+ const [localSeed]=useState(()=>readLocalOrderDraft(profile.id,row));
+ const [clientId,setClientId]=useState(String(row?.client_id??localSeed?.clientId??''));const [customerType,setCustomerType]=useState(String(row?.customer_type??localSeed?.customerType??'retailer'));
+ const [dueDate,setDueDate]=useState(String(row?.due_date??localSeed?.dueDate??''));const [lines,setLines]=useState(localSeed?.lines??[{product_id:'',quantity:'1',unit:'bottle',unit_price:'',auto:true}]);
  const [customerTypeTouched,setCustomerTypeTouched]=useState(!!row?.customer_type);
- const [draftId,setDraftId]=useState<number|null>(row?.status==='draft'&&row?.id?Number(row.id):null);
- const [orderStatus,setOrderStatus]=useState(String(row?.status??'draft'));const [contractStatus,setContractStatus]=useState(String(row?.contract_status??'draft'));
+ const [draftId,setDraftId]=useState<number|null>(row?.status==='draft'&&row?.id?Number(row.id):localSeed?.draftId??null);
+ const [orderStatus,setOrderStatus]=useState(String(row?.status??(localSeed?.draftId?'draft':'draft')));const [contractStatus,setContractStatus]=useState(String(row?.contract_status??'draft'));
  const [reference,setReference]=useState(String(row?.contract_reference??''));const [signedBy,setSignedBy]=useState(String(row?.contract_signed_by??''));const [terms,setTerms]=useState(String(row?.contract_terms??''));
- const [busy,setBusy]=useState(false);const [error,setError]=useState<unknown>();const [notice,setNotice]=useState('');
+ const [busy,setBusy]=useState(false);const [autoSaving,setAutoSaving]=useState(false);const autoSavedSignature=useRef('');const [error,setError]=useState<unknown>();const [notice,setNotice]=useState('');
  const [reviewOpen,setReviewOpen]=useState(false);const [confirmed,setConfirmed]=useState(false);
  const [pending,setPending]=useState<PendingUpload[]>([]);const [removeId,setRemoveId]=useState<number|null>(null);const [previewId,setPreviewId]=useState<number|null>(null);const [previewOpen,setPreviewOpen]=useState(false);
  const items=useQuery({queryKey:[scope,'order-edit-items',row?.id],enabled:!!row?.id,queryFn:async()=>{const {data,error}=await supabase!.from('order_items').select('product_id,quantity,paid_quantity,unit,unit_price').eq('order_id',row!.id).order('id');if(error)throw new Error(error.message);return data as Row[];}});
@@ -217,10 +223,14 @@ export function OrderEditor({scope,profile,row,onClose,onSaved}:{scope:string;pr
   await qc.invalidateQueries({queryKey:[scope,'order-docs',draftId]});
   setPending(current=>current.filter(entry=>entry.id!==item.id));
  }catch(next){update({stage:'error',error:next});}}
+ const draftSignature=()=>JSON.stringify({client:Number(clientId),due:dueDate||null,customer_type:customerType,items:lines.map(line=>({product_id:Number(line.product_id),quantity:Number(line.quantity),unit:line.unit,unit_price:line.unit_price}))});
  async function persistOrder(){if(!clientId)throw new Error('missingClient');if(!validLines)throw new Error('missingOrderLines');const payload={p_id:draftId,p_client:Number(clientId),p_due:dueDate||null,p_customer_type:customerType,p_items:lines.map(line=>({product_id:Number(line.product_id),quantity:Number(line.quantity),unit:line.unit,unit_price:line.unit_price}))};const body=JSON.stringify(payload);if(!editorKey.current||editorKey.current.body!==body)editorKey.current={body,key:crypto.randomUUID()};const id=await rpc<number>('save_order_draft',{...payload,p_key:editorKey.current.key});setDraftId(id);return id;}
- async function saveDraft(){setBusy(true);setError(undefined);setNotice('');try{const id=await persistOrder();editorKey.current={body:JSON.stringify({p_id:id,p_client:Number(clientId),p_due:dueDate||null,p_customer_type:customerType,p_items:lines.map(line=>({product_id:Number(line.product_id),quantity:Number(line.quantity),unit:line.unit,unit_price:line.unit_price}))}),key:editorKey.current!.key};setNotice(t('draftSaved'));await qc.invalidateQueries({queryKey:[scope,'order-docs',id]});}catch(next){setError(next);}finally{setBusy(false);}}
+ useEffect(()=>{if(row?.id)return;const key=`charm-order-entry-${profile.id}`;if(!clientId&&!lines.some(line=>line.product_id)&&!draftId){localStorage.removeItem(key);return;}localStorage.setItem(key,JSON.stringify({draftId,clientId,customerType,dueDate,lines}));},[row?.id,draftId,profile.id,clientId,customerType,dueDate,lines]);
+ const signature=validLines&&clientId?draftSignature():'';
+ useEffect(()=>{if(!editable||!signature||busy||autoSaving||pending.length||signature===autoSavedSignature.current)return;const timer=window.setTimeout(()=>{setAutoSaving(true);setError(undefined);void persistOrder().then(()=>{autoSavedSignature.current=signature;setNotice(t('draftSaved'));void qc.invalidateQueries({queryKey:[scope,'records','orders']});}).catch(next=>setError(next)).finally(()=>setAutoSaving(false));},1100);return()=>window.clearTimeout(timer);},[editable,signature,busy,autoSaving,pending.length,profile.id,scope,t,qc]);
+ async function saveDraft(){setBusy(true);setError(undefined);setNotice('');try{const id=await persistOrder();autoSavedSignature.current=draftSignature();editorKey.current={body:JSON.stringify({p_id:id,p_client:Number(clientId),p_due:dueDate||null,p_customer_type:customerType,p_items:lines.map(line=>({product_id:Number(line.product_id),quantity:Number(line.quantity),unit:line.unit,unit_price:line.unit_price}))}),key:editorKey.current!.key};setNotice(t('draftSaved'));await qc.invalidateQueries({queryKey:[scope,'order-docs',id]});await qc.invalidateQueries({queryKey:[scope,'records','orders']});}catch(next){setError(next);}finally{setBusy(false);}}
  async function submitContract(){if(missing.length){setError(new Error('contractIncomplete'));setReviewOpen(true);return;}if(!confirmed){setError(new Error('contractConfirmationRequired'));return;}setBusy(true);setError(undefined);try{const id=await persistOrder();await rpc('submit_order_contract',{p_key:submitKey.current,p_id:id,p_confirm:true});const fresh=await fetchOrderStatus(id);setContractStatus(String(fresh?.contract_status??'submitted'));setOrderStatus(String(fresh?.status??'draft'));setReviewOpen(false);setConfirmed(false);setNotice(t('contractSubmittedNotice'));await qc.invalidateQueries({queryKey:[scope,'order-docs',id]});await qc.invalidateQueries({queryKey:[scope,'order-versions',id]});}catch(next){setError(next);}finally{setBusy(false);}}
- async function submitOrder(){setBusy(true);setError(undefined);try{const id=await persistOrder();await rpc('submit_order_draft',{p_id:id});setOrderStatus('pending');onSaved();}catch(next){setError(next);}finally{setBusy(false);}}
+ async function submitOrder(){setBusy(true);setError(undefined);try{const id=await persistOrder();await rpc('submit_order_draft',{p_id:id});localStorage.removeItem(`charm-order-entry-${profile.id}`);setOrderStatus('pending');onSaved();}catch(next){setError(next);}finally{setBusy(false);}}
  async function removeDocument(id:number){setBusy(true);setError(undefined);try{await rpc('remove_order_document',{p_id:draftId,p_document_id:id});setRemoveId(null);await qc.invalidateQueries({queryKey:[scope,'order-docs',draftId]});}catch(next){setError(next);}finally{setBusy(false);}}
  return <Dialog title={draftId?`${t('orders')} · #${draftId}`:t('create')} onClose={onClose}>
   <form noValidate onSubmit={event=>{event.preventDefault();if(editable)void saveDraft();}}>
@@ -268,9 +278,9 @@ export function OrderEditor({scope,profile,row,onClose,onSaved}:{scope:string;pr
    {!!versions.data?.length&&contractSubmitted&&<p className="doc-private-hint"><History size={14}/>{t('versionLabel')} {versions.data[0]?.version} · {t('contractSubmittedNotice')}</p>}
    <div className="dialog-actions">
     <DynamicButton type="button" onClick={onClose} disabled={busy}>{t('close')}</DynamicButton>
-    {editable&&<DynamicButton type="button" disabled={busy} onClick={()=>void saveDraft()}>{t(busy?'saving':draftId?'saveDraftChanges':'saveDraft')}</DynamicButton>}
+    {editable&&<DynamicButton type="button" disabled={busy||autoSaving} onClick={()=>void saveDraft()}>{autoSaving?(language==='zh'?'正在自动保存…':'Auto-saving…'):t(draftId?'saveDraftChanges':'saveDraft')}</DynamicButton>}
     
-    {(editable||contractSubmitted)&&orderStatus==='draft'&&<DynamicButton type="button" className="primary" disabled={busy} onClick={()=>void submitOrder()}><Check size={16}/>{t('submitOrder')}</DynamicButton>}
+    {(editable||contractSubmitted)&&orderStatus==='draft'&&<DynamicButton type="button" className="primary" disabled={busy||autoSaving} onClick={()=>void submitOrder()}><Check size={16}/>{t('submitOrder')}</DynamicButton>}
    </div>
   </form>
   {previewOpen&&draftId&&<ContractPreview orderId={draftId} scope={scope} initialId={previewId} onClose={()=>setPreviewOpen(false)}/>}

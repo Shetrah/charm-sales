@@ -1,0 +1,2 @@
+.order-status-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:13px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.order-status-summary>strong{font-size:13px}.order-status-summary>span:not(.order-status-summary-item){color:var(--muted);font-size:11px}.order-status-summary-item{display:inline-flex;align-items:center;gap:5px}.order-status-summary-item b{font-size:12px}

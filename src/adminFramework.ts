@@ -103,6 +103,10 @@ export const adminFramework: AdminFrameworkNode[] = [
   },
   {
     id: 'sales', label: 'Sales', icon: 'users', to: '/admin/sales', children: [
+      { id: 'sales-revenue', label: 'Sales Revenue', children: [
+        { id: 'sales-orders', label: 'Orders', to: '/orders' },
+        { id: 'sales-order-review', label: 'Orders Awaiting Review', to: '/orders?status=pending' },
+      ] },
       {
         id: 'sales-team', label: 'Sales', children: [
           { id: 'full-time-sales', label: 'Full-Time Sales', children: [

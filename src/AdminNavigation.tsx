@@ -50,6 +50,7 @@ const nodeKey: Record<string, string> = {
   'payroll-sheet':'payrollSheet','monthly-payroll-sheet':'monthlyPayrollSheet',
   'payroll-record-retention':'payrollRecordRetention',
   'sales-team':'sales','full-time-sales':'fullTimeSales','part-time-sales':'partTimeSales',
+  'sales-revenue':'salesRevenue','sales-orders':'orders','sales-order-review':'ordersAwaitingReview',
   'full-time-declaration':'declare','full-time-application-approval':'applicationApproval',
   'full-time-travel-request':'dailyTravelExpenseRequest','full-time-itinerary':'routeReportsAndTracking','full-time-itinerary-list':'fieldItineraries','full-time-trip-tracking':'tripTracking',
   'full-time-travel-history':'fieldHistory',
