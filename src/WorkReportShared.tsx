@@ -10,6 +10,7 @@ import { usePreferences } from './i18n';
 import { rpc, supabase } from './lib/supabase';
 import { nairobiDate, type Profile, type Row } from './lib/data';
 import { formatBusinessDate, formatBusinessDateTime } from './lib/dates';
+import { businessInputToInstant } from './lib/dates';
 import { DynamicButton } from './DynamicButton';
 import { periodPresets, type AdminPeriod } from './lib/adminOverview';
 import { enrich } from './lib/insights';
@@ -55,6 +56,7 @@ export default function WorkReportShared({
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Row | null>(null);
+  const [selectedVisit, setSelectedVisit] = useState<Row | null>(null);
   const [reviewing, setReviewing] = useState<{ row: Row; action: 'approve' | 'reject' } | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -133,6 +135,44 @@ export default function WorkReportShared({
       return { rows, total: count ?? rows.length };
     },
     refetchInterval: 60000,
+  });
+
+  // Visit reports are recorded in the visit ledger, separate from the daily
+  // work-report register above. Keep this preview current for administrators.
+  const visitReports = useQuery({
+    queryKey: [scope, 'admin-closed-visit-reports', period.from, period.to, salesperson, search],
+    refetchInterval: 15000,
+    queryFn: async (): Promise<Row[]> => {
+      let query = supabase!.from('visits').select('*')
+        .not('check_out_at', 'is', null)
+        .not('report_submitted_at', 'is', null)
+        .gte('check_in_at', businessInputToInstant(`${period.from}T00:00`))
+        .lt('check_in_at', businessInputToInstant(`${period.to}T23:59`))
+        .order('check_in_at', { ascending: false }).limit(300);
+      if (salesperson) query = query.eq('salesperson_id', Number(salesperson));
+      const { data, error } = await query;
+      if (error) throw error;
+      const visits = (data ?? []) as Row[];
+      if (!visits.length) return [];
+      const clientIds = [...new Set(visits.map(row => row.client_id).filter(Boolean))];
+      const personIds = [...new Set(visits.map(row => row.salesperson_id).filter(Boolean))];
+      const [clients, people] = await Promise.all([
+        supabase!.from('clients').select('id,name').in('id', clientIds.slice(0, 300)),
+        supabase!.from('users').select('id,name,staff_code').in('id', personIds.slice(0, 300)),
+      ]);
+      if (clients.error) throw clients.error;
+      if (people.error) throw people.error;
+      const clientMap = new Map((clients.data ?? []).map(row => [row.id, row.name]));
+      const personMap = new Map((people.data ?? []).map(row => [row.id, row]));
+      const enrichedVisits: Row[] = visits.map(row => ({
+        ...row,
+        client_name: clientMap.get(row.client_id),
+        salesperson_name: personMap.get(row.salesperson_id)?.name,
+        staff_code: personMap.get(row.salesperson_id)?.staff_code,
+      }));
+      return enrichedVisits.filter(row => !search.trim() || [row.salesperson_name, row.staff_code, row.client_name, row.discussion, row.outcome]
+        .join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+    },
   });
 
   const rows: Row[] = q.data?.rows ?? [];
@@ -328,6 +368,54 @@ export default function WorkReportShared({
                 </>
         }
       </section>
+
+      {/* Submitted, closed client-visit reports for live administrator review. */}
+      <section className="card wr-table-card wr-visit-preview">
+        <div className="wr-visit-preview-heading">
+          <div><span className="eyebrow">{zh ? '实时监控' : 'LIVE MONITORING'}</span>
+            <h2>{zh ? '已提交的客户拜访报告' : 'Closed visit reports'}</h2>
+            <p>{zh ? '已完成并提交的拜访记录会自动显示。' : 'Completed client visits with submitted reports, refreshed automatically.'}</p>
+          </div>
+          <span className="wr-visit-count">{visitReports.data?.length ?? 0} {zh ? '条记录' : 'reports'}</span>
+        </div>
+        {visitReports.isPending ? <div className="wr-loading"><Loading /></div>
+          : visitReports.isError ? <div className="wr-error"><ErrorNotice error={visitReports.error} retry={() => visitReports.refetch()} /></div>
+            : visitReports.data.length === 0 ? <div className="state wr-empty"><FileText size={30} />
+                <h3>{zh ? '暂无已提交的拜访报告' : 'No submitted visit reports yet'}</h3>
+                <p>{zh ? '符合所选日期和员工筛选条件的已完成拜访会显示在此处。' : 'Closed and submitted visits matching the selected date and salesperson appear here.'}</p>
+              </div>
+              : <div className="wr-visit-report-list">{visitReports.data.map(row => (
+                  <article className="wr-visit-report" key={row.id}>
+                    <div className="wr-visit-report-main">
+                      <div><strong>{row.client_name ?? `Client #${row.client_id}`}</strong>
+                        <span>{row.salesperson_name ?? `Staff #${row.salesperson_id}`}{row.staff_code ? ` · ${row.staff_code}` : ''}</span>
+                      </div>
+                      <small>{formatBusinessDateTime(row.check_in_at, language)} → {formatBusinessDateTime(row.check_out_at, language)}</small>
+                      <p>{row.discussion || row.outcome || (zh ? '未填写拜访摘要' : 'No visit summary provided.')}</p>
+                    </div>
+                    <DynamicButton className="text-button" onClick={() => setSelectedVisit(row)}>{zh ? '预览报告' : 'Preview report'} <ArrowUpRight size={12} /></DynamicButton>
+                  </article>
+                ))}</div>}
+      </section>
+
+      {selectedVisit && <div className="wr-overlay" onClick={e => { if (e.target === e.currentTarget) setSelectedVisit(null); }}>
+        <div className="wr-detail-panel"><div className="wr-detail-header"><div><span className="eyebrow">{zh ? '已关闭拜访' : 'CLOSED VISIT REPORT'}</span><h2>{selectedVisit.client_name ?? `Client #${selectedVisit.client_id}`} <span className="wr-ref">#{selectedVisit.id}</span></h2></div>
+          <DynamicButton type="button" className="icon-button" onClick={() => setSelectedVisit(null)}>✕</DynamicButton></div>
+          <dl className="wr-detail-grid">{([
+            [zh ? '销售员' : 'Salesperson', `${selectedVisit.salesperson_name ?? `Staff #${selectedVisit.salesperson_id}`}${selectedVisit.staff_code ? ` · ${selectedVisit.staff_code}` : ''}`],
+            [zh ? '签到' : 'Checked in', formatBusinessDateTime(selectedVisit.check_in_at, language)],
+            [zh ? '签退' : 'Checked out', formatBusinessDateTime(selectedVisit.check_out_at, language)],
+            [zh ? '讨论内容' : 'Discussion', selectedVisit.discussion ?? '—'],
+            [zh ? '结果' : 'Outcome', selectedVisit.outcome ?? '—'],
+            [zh ? '客户反馈' : 'Client feedback', selectedVisit.client_feedback ?? '—'],
+            [zh ? '销售机会' : 'Sales opportunities', selectedVisit.sales_opportunities ?? '—'],
+            [zh ? '后续行动' : 'Next action', selectedVisit.next_action ?? '—'],
+            [zh ? '跟进日期' : 'Follow-up date', selectedVisit.follow_up_date ?? '—'],
+            [zh ? 'GPS 状态' : 'GPS status', `${selectedVisit.gps_status ?? '—'}${selectedVisit.accuracy_m ? ` · ±${selectedVisit.accuracy_m} m` : ''}`],
+          ] as [string, string][]).map(([label, value]) => <div key={label} className="wr-detail-row"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <div className="wr-detail-actions"><DynamicButton type="button" onClick={() => setSelectedVisit(null)}>{t('close')}</DynamicButton></div>
+        </div>
+      </div>}
 
       {/* ── Detail panel ── */}
       {selected && !reviewing && (
