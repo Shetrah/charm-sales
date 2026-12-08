@@ -99,3 +99,27 @@
  .wr-visit-detail .wr-detail-header h2{font-size:19px}
  .wr-visit-detail .wr-detail-row{grid-template-columns:92px minmax(0,1fr);padding:8px 0}
 }
+.wr-modal-backdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:auto;box-sizing:border-box;padding:clamp(10px,3vh,24px);background:rgba(18,15,48,.62);backdrop-filter:blur(7px) saturate(.82);-webkit-backdrop-filter:blur(7px) saturate(.82);animation:wr-backdrop-in .16s ease-out}
+.wr-visit-detail,.wr-report-detail{position:relative;isolation:isolate;flex:0 0 auto;height:auto;margin:auto;animation:wr-modal-in .2s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+.wr-report-detail{width:min(760px,calc(100vw - 36px));max-width:none;max-height:calc(100dvh - 36px);padding:22px 26px;border-radius:22px}
+.wr-report-detail .wr-detail-header{position:sticky;top:-22px;z-index:5;align-items:center;padding:9px 0 14px;margin:0 0 12px;background:var(--surface,#fff);border-bottom:1px solid var(--border,#e4e7f0)}
+.wr-report-detail .wr-detail-header>div{min-width:0}
+.wr-report-detail .wr-detail-header h2{font-size:22px;letter-spacing:-.035em}
+.wr-modal-close{display:grid!important;place-items:center;flex:0 0 40px;width:40px!important;height:40px!important;padding:0!important;border:1px solid #e4e6ef!important;border-radius:13px!important;background:#f5f6fb!important;color:#626984!important;font-size:20px!important;line-height:1;transition:transform .15s,background .15s,color .15s,box-shadow .15s}
+.wr-modal-close:hover{transform:rotate(90deg);background:#fff0f1!important;color:#ba3346!important;box-shadow:0 5px 14px #201b3a15}
+.wr-modal-close:focus-visible{outline:3px solid #7158d5;outline-offset:2px}
+.wr-report-detail .wr-detail-status{padding-bottom:12px;border-bottom:1px solid #edf0f5}
+.wr-report-detail .wr-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.wr-report-detail .wr-detail-row{grid-template-columns:104px minmax(0,1fr);padding:10px 0;line-height:1.45}
+.wr-report-detail .wr-detail-row dt{font-size:11px}
+.wr-report-detail .wr-detail-row dd{font-weight:600}
+@keyframes wr-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes wr-modal-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){
+ .wr-report-detail{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:16px 14px;border-radius:18px}
+ .wr-report-detail .wr-detail-header{top:-16px}
+ .wr-report-detail .wr-detail-header h2{font-size:19px}
+ .wr-report-detail .wr-detail-grid{grid-template-columns:1fr}
+ .wr-modal-close{flex-basis:38px;width:38px!important;height:38px!important}
+}
+@media(prefers-reduced-motion:reduce){.wr-modal-backdrop,.wr-visit-detail,.wr-report-detail{animation:none}.wr-modal-close{transition:none}}

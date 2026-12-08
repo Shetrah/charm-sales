@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle, ArrowLeft, ArrowUpRight, CalendarDays, CheckCircle2,
@@ -65,6 +66,23 @@ export default function WorkReportShared({
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const qc = useQueryClient();
+  useEffect(() => {
+    if (!selectedVisit && !selected && !reviewing) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedVisit(null);
+        setSelected(null);
+        setReviewing(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedVisit, selected, reviewing]);
   const PAGE_SIZE = 50;
   const staff = useQuery({
     queryKey: [scope, 'work-report-salespeople'],
@@ -463,9 +481,9 @@ export default function WorkReportShared({
                 ))}{visitReports.data.length > 5 && <DynamicButton type="button" className="text-button wr-show-more" onClick={() => setShowAllClosedVisits(value => !value)}>{showAllClosedVisits ? (zh ? '收起列表' : 'Show fewer') : `${zh ? '显示全部' : 'Show all'} ${visitReports.data.length} ${zh ? '份报告' : 'reports'}`}</DynamicButton>}</div>}
       </section>
 
-      {selectedVisit && <div className="wr-overlay" onClick={e => { if (e.target === e.currentTarget) setSelectedVisit(null); }}>
-        <div className="wr-detail-panel wr-visit-detail"><div className="wr-detail-header"><div><span className="eyebrow">{selectedVisit.check_out_at ? (zh ? '已关闭拜访' : 'CLOSED VISIT REPORT') : (zh ? '进行中的拜访' : 'OPEN VISIT · CONSULT')}</span><h2>{selectedVisit.client_name ?? `Client #${selectedVisit.client_id}`} <span className="wr-ref">#{selectedVisit.id}</span></h2></div>
-          <div className="wr-visit-header-actions">{selectedVisit.check_out_at&&<DynamicButton type="button" className="primary" onClick={() => void downloadVisitReport(selectedVisit)}><Download size={14}/>{zh ? '下载 PDF' : 'Download PDF'}</DynamicButton>}<DynamicButton type="button" className="icon-button" onClick={() => setSelectedVisit(null)}>✕</DynamicButton></div></div>
+      {selectedVisit && createPortal(<div className="wr-overlay wr-modal-backdrop">
+        <div className="wr-detail-panel wr-visit-detail" role="dialog" aria-modal="true" aria-labelledby="wr-visit-modal-title"><div className="wr-detail-header"><div><span className="eyebrow">{selectedVisit.check_out_at ? (zh ? '已关闭拜访' : 'CLOSED VISIT REPORT') : (zh ? '进行中的拜访' : 'OPEN VISIT · CONSULT')}</span><h2 id="wr-visit-modal-title">{selectedVisit.client_name ?? `Client #${selectedVisit.client_id}`} <span className="wr-ref">#{selectedVisit.id}</span></h2></div>
+          <div className="wr-visit-header-actions">{selectedVisit.check_out_at&&<DynamicButton type="button" className="primary" onClick={() => void downloadVisitReport(selectedVisit)}><Download size={14}/>{zh ? '下载 PDF' : 'Download PDF'}</DynamicButton>}<DynamicButton type="button" aria-label={zh ? '关闭拜访详情' : 'Close visit details'} title={zh ? '关闭' : 'Close'} className="icon-button wr-modal-close" onClick={() => setSelectedVisit(null)}>✕</DynamicButton></div></div>
           <dl className="wr-detail-grid">{([
             [zh ? '销售员' : 'Salesperson', `${selectedVisit.salesperson_name ?? `Staff #${selectedVisit.salesperson_id}`}${selectedVisit.staff_code ? ` · ${selectedVisit.staff_code}` : ''}`],
             [zh ? '签到' : 'Checked in', formatBusinessDateTime(selectedVisit.check_in_at, language)],
@@ -481,18 +499,18 @@ export default function WorkReportShared({
           ] as [string, string][]).filter(([, value]) => value && value !== '—').map(([label, value]) => <div key={label} className="wr-detail-row"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
           {selectedVisit.latitude != null && selectedVisit.longitude != null && <details className="wr-visit-location"><summary>{zh ? '查看签到地点地图' : 'View check-in map'} · ±{selectedVisit.accuracy_m ?? '—'} m</summary><iframe title="Visit check-in location" loading="lazy" referrerPolicy="no-referrer" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(selectedVisit.longitude)-.006},${Number(selectedVisit.latitude)-.004},${Number(selectedVisit.longitude)+.006},${Number(selectedVisit.latitude)+.004}&layer=mapnik&marker=${selectedVisit.latitude},${selectedVisit.longitude}`}/><a href={`https://www.openstreetmap.org/?mlat=${selectedVisit.latitude}&mlon=${selectedVisit.longitude}#map=17/${selectedVisit.latitude}/${selectedVisit.longitude}`} target="_blank" rel="noreferrer">{zh ? '在地图中放大查看精确坐标' : 'Open exact coordinates in map'}</a></details>}
         </div>
-      </div>}
+      </div>, document.body)}
 
       {/* ── Detail panel ── */}
-      {selected && !reviewing && (
-        <div className="wr-overlay" onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}>
-          <div className="wr-detail-panel">
+      {selected && !reviewing && createPortal(
+        <div className="wr-overlay wr-modal-backdrop">
+          <div className="wr-detail-panel wr-report-detail" role="dialog" aria-modal="true" aria-labelledby="wr-report-modal-title">
             <div className="wr-detail-header">
               <div>
                 <span className="eyebrow">{eyebrow}</span>
-                <h2>{zh ? '工作汇报' : 'Work Report'} <span className="wr-ref">#{selected.id}</span></h2>
+                <h2 id="wr-report-modal-title">{zh ? '工作汇报' : 'Work Report'} <span className="wr-ref">#{selected.id}</span></h2>
               </div>
-              <DynamicButton type="button" className="icon-button" onClick={() => setSelected(null)}>✕</DynamicButton>
+              <DynamicButton type="button" aria-label={zh ? '关闭报告' : 'Close report'} title={zh ? '关闭' : 'Close'} className="icon-button wr-modal-close" onClick={() => setSelected(null)}>✕</DynamicButton>
             </div>
             <div className="wr-detail-status">
               <StatusBadge status={selected.status} t={t} />
@@ -527,10 +545,9 @@ export default function WorkReportShared({
                   <XCircle size={14} /> {zh ? '拒绝' : 'Reject'}
                 </DynamicButton>
               </>)}
-              <DynamicButton type="button" onClick={() => setSelected(null)}>{t('close')}</DynamicButton>
             </div>
           </div>
-        </div>
+        </div>, document.body
       )}
 
       {/* ── Review confirmation ── */}
