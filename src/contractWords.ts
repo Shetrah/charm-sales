@@ -4,6 +4,7 @@ export const contractWords = {
  superseded:['Superseded','已被替代'],
  contract:['Contract','合同'],
  contractDetails:['Contract details','合同详情'],
+ editDraft:['Edit draft','编辑草稿'],
  contractReference:['Contract reference','合同编号'],
  contractSignedBy:['Signed by (client representative)','客户签署人'],
  contractTerms:['Contract terms and conditions','合同条款与条件'],

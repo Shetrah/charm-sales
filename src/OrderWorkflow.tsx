@@ -141,7 +141,7 @@ export function OrderContractPanel({row,scope,profile,onPreview,onEdit,onSaved}:
    <div className="row-actions"><DynamicButton type="button" onClick={()=>setAction(null)} disabled={busy}>{t('cancel')}</DynamicButton><DynamicButton type="button" className="primary" disabled={busy} onClick={()=>void run(()=>rpc('confirm_order_receipt',{p_id:row.id,p_notes:notes.trim()||null}),'orderReceived')}>{t('confirmReceiptAction')}</DynamicButton></div>
   </div>}
   <div className="contract-panel-actions">
-   {draftEditable&&onEdit&&<DynamicButton type="button" className="primary" onClick={onEdit}><PenLine size={16}/>{t('contractDetails')}</DynamicButton>}
+   {draftEditable&&onEdit&&<DynamicButton type="button" className="primary" onClick={onEdit}><PenLine size={16}/>{t('editDraft')}</DynamicButton>}
    {canAmend&&action==null&&<DynamicButton type="button" onClick={()=>setAction('amend')}><PenLine size={16}/>{t('requestAmendment')}</DynamicButton>}
    {canReceive&&action==null&&<DynamicButton type="button" className="primary" onClick={()=>setAction('receive')}><PackageCheck size={16}/>{t('confirmReceipt')}</DynamicButton>}
    {row.status==='pending'&&status==='submitted'&&<p className="doc-private-hint"><Lock size={14}/>{t('contractLockedHint')}</p>}
